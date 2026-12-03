@@ -1,0 +1,13 @@
+{
+  "functions": {
+    "api/learn.js": {
+      "runtime": "nodejs20.x"
+    }
+  },
+  "rewrites": [
+    {
+      "source": "/api/learn",
+      "destination": "/api/learn.js"
+    }
+  ]
+}
