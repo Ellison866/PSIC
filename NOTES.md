@@ -79,3 +79,9 @@ The player now enters a subject, receives a short AI-generated lesson and questi
 ## Next plan: topic modding pathway
 
 Create a safe Mind Blocks Mod format with `topic`, `worldName`, `lesson`, `quest`, `blockTheme`, and `terrainSeed`. The server will ask the AI for this structured data, validate it against an allowlist, and never run AI-generated code. The client will use the mod to rename the world, change terrain colors, create a repeatable topic-based world, and show the lesson and quest inside that world. Document the format in `MODDING.md`.
+
+## Topic mod status
+
+The topic mod pathway is implemented. A successful learning answer applies the AI-selected safe theme, topic-based terrain seed, and world name to the terrain. The format is documented in `MODDING.md`.
+
+Mods can now add allowlisted special blocks and generation rules, such as apple blocks and apple groves for an apple topic.

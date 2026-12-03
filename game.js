@@ -20,9 +20,22 @@ const BLOCK_COLORS = {
   stone: "#aebcc0",
   water: "#55bdd7",
   wood: "#d08a4b",
+  leaf: "#3a9d55",
+  apple: "#e84f5a",
+  coral: "#f28c79",
+  crystal: "#9c8cff",
+  cactus: "#5cae6b",
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null, gameUnlocked: false, lesson: null, verticalSpeed: 0 };
+const WORLD_THEMES = {
+  meadow: { sky: "#7bcbe0", fog: "#bce6d9", blocks: { grass: "#72c45a", dirt: "#b8784a", stone: "#aebcc0", water: "#55bdd7", wood: "#d08a4b" } },
+  ocean: { sky: "#55b8d2", fog: "#a7e3e5", blocks: { grass: "#69d4a0", dirt: "#a98264", stone: "#8daab2", water: "#208fc5", wood: "#bd8a56" } },
+  space: { sky: "#172047", fog: "#303d70", blocks: { grass: "#8adfba", dirt: "#9c78b8", stone: "#9ba9d1", water: "#4b9fe8", wood: "#d2a05c" } },
+  desert: { sky: "#efb46f", fog: "#f5d19b", blocks: { grass: "#d9c16f", dirt: "#bd824c", stone: "#b9a28a", water: "#63c6d0", wood: "#a66f43" } },
+  forest: { sky: "#72b9a1", fog: "#b7d5a8", blocks: { grass: "#4fa65e", dirt: "#815e43", stone: "#83978d", water: "#4baab5", wood: "#69452f" } },
+};
+
+const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null, gameUnlocked: false, lesson: null, verticalSpeed: 0, mod: null };
 const canvas = document.getElementById("terrain-canvas");
 const learningPanel = document.getElementById("learning-panel");
 const learningForm = document.getElementById("learning-form");
@@ -55,13 +68,21 @@ function generateTerrain() {
       for (let y = 0; y < height; y += 1) {
         setVoxel(x, y, z, y === height - 1 ? "grass" : y === height - 2 ? "dirt" : "stone");
       }
-      const tree = height >= 2 && seededNoise(x + 17, z - 11) > .86 && x > 1 && z > 1 && x < CONFIG.WORLD_X - 2 && z < CONFIG.WORLD_Z - 2;
+      const structure = state.mod?.generationRules?.structure || "classic";
+      const density = state.mod?.generationRules?.density || "low";
+      const treeChance = density === "high" ? .72 : density === "medium" ? .8 : .86;
+      const tree = height >= 2 && seededNoise(x + 17, z - 11) > treeChance && x > 1 && z > 1 && x < CONFIG.WORLD_X - 2 && z < CONFIG.WORLD_Z - 2;
       if (tree) {
         setVoxel(x, height, z, "wood");
         setVoxel(x, height + 1, z, "wood");
-        setVoxel(x, height + 1, z + 1, "grass");
-        setVoxel(x + 1, height + 1, z, "grass");
+        const leafType = structure === "apple-grove" ? "leaf" : "grass";
+        setVoxel(x, height + 1, z + 1, leafType);
+        setVoxel(x + 1, height + 1, z, leafType);
+        if (structure === "apple-grove") setVoxel(x + 1, height + 1, z + 1, "apple");
       }
+      if (structure === "coral-reef" && height === 1 && seededNoise(x - 4, z + 9) > .65) setVoxel(x, height + 1, z, "coral");
+      if (structure === "crystal-field" && seededNoise(x + 31, z - 7) > .88) setVoxel(x, height, z, "crystal");
+      if (structure === "cactus-garden" && seededNoise(x - 13, z + 5) > .9) setVoxel(x, height, z, "cactus");
     }
   }
 }
@@ -89,6 +110,8 @@ function createBlockTexture(type) {
   return texture;
 }
 
+function activeTheme() { return WORLD_THEMES[state.mod?.theme] || WORLD_THEMES.meadow; }
+
 function addSun(scene) {
   const sunCanvas = document.createElement("canvas");
   sunCanvas.width = 64;
@@ -108,8 +131,8 @@ function addSun(scene) {
 
 function buildScene() {
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color("#7bcbe0");
-  scene.fog = new THREE.Fog("#bce6d9", 16, 38);
+  scene.background = new THREE.Color(activeTheme().sky);
+  scene.fog = new THREE.Fog(activeTheme().fog, 16, 38);
   scene.add(new THREE.HemisphereLight("#e8fbff", "#487143", 2.2));
   const sunlight = new THREE.DirectionalLight("#fff4ca", 3.2);
   sunlight.position.set(-8, 14, -10);
@@ -296,10 +319,21 @@ function answerLesson(index) {
     return;
   }
   state.gameUnlocked = true;
+  applyTopicMod(state.lesson);
   feedback.textContent = "Correct! The valley is unlocked. Use WASD, Q/E, or drag to explore.";
   feedback.className = "learning-feedback correct";
-  document.getElementById("world-seed").textContent = `SUBJECT: ${document.getElementById("subject-input").value.trim()} · LEARNED`;
   learningPanel.classList.add("hidden");
+}
+
+function applyTopicMod(mod) {
+  state.mod = mod;
+  CONFIG.SEED = mod.terrainSeed;
+  Object.assign(BLOCK_COLORS, activeTheme().blocks);
+  generateTerrain();
+  state.scene = buildScene();
+  applyCameraLook();
+  document.getElementById("world-title").textContent = mod.worldName;
+  document.getElementById("world-seed").textContent = `${mod.worldName.toUpperCase()} · ${mod.generationRules.structure.toUpperCase()} · ${mod.blockSet.join(", ").toUpperCase()}`;
 }
 
 learningForm.addEventListener("submit", async (event) => {
@@ -314,7 +348,7 @@ learningForm.addEventListener("submit", async (event) => {
     const response = await fetch("/api/learn", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject }) });
     const data = await response.json();
     if (!response.ok) throw new Error(data?.error?.message || "The AI could not answer. Check the internet and try again.");
-    document.getElementById("learning-status").textContent = "Read the lesson and answer the quest to unlock the valley.";
+    document.getElementById("learning-status").textContent = "Read the lesson and answer the quest to unlock your topic mod.";
     showLesson(data);
   } catch (error) {
     showLearningError(error.message);
