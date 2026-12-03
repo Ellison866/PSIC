@@ -8,6 +8,9 @@ const CONFIG = {
   LOOK_SENSITIVITY: 0.006, // How far the view turns for each dragged pixel.
   TURN_SPEED: 1.8, // Keyboard turn speed in radians per second.
   MAX_PITCH: 0.72, // Highest and lowest vertical look angle.
+  PLAYER_EYE_HEIGHT: 1.65,
+  GRAVITY: 18,
+  MAX_FALL_SPEED: 20,
   CAMERA: { x: 9, y: 4.6, z: 1.5, lookX: 9, lookY: 1.2, lookZ: 8 },
 };
 
@@ -19,7 +22,7 @@ const BLOCK_COLORS = {
   wood: "#d08a4b",
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null, gameUnlocked: false, lesson: null };
+const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null, gameUnlocked: false, lesson: null, verticalSpeed: 0 };
 const canvas = document.getElementById("terrain-canvas");
 const learningPanel = document.getElementById("learning-panel");
 const learningForm = document.getElementById("learning-form");
@@ -163,6 +166,35 @@ function moveCamera(direction, amount) {
   applyCameraLook();
 }
 
+function groundHeightAt(x, z) {
+  const columnX = Math.floor(x);
+  const columnZ = Math.floor(z);
+  let highestBlock = -1;
+  for (const location of state.voxels.keys()) {
+    const [blockX, blockY, blockZ] = location.split(",").map(Number);
+    if (blockX === columnX && blockZ === columnZ) highestBlock = Math.max(highestBlock, blockY);
+  }
+  return highestBlock < 0 ? null : highestBlock + 1 + CONFIG.PLAYER_EYE_HEIGHT;
+}
+
+function applyGravity(delta) {
+  if (!state.gameUnlocked) {
+    state.verticalSpeed = 0;
+    return;
+  }
+  const groundY = groundHeightAt(state.camera.position.x, state.camera.position.z);
+  if (groundY === null) return;
+  if (state.camera.position.y <= groundY) {
+    state.camera.position.y = groundY;
+    state.verticalSpeed = 0;
+    return;
+  }
+  state.verticalSpeed = Math.max(-CONFIG.MAX_FALL_SPEED, state.verticalSpeed - CONFIG.GRAVITY * delta);
+  state.camera.position.y = Math.max(groundY, state.camera.position.y + state.verticalSpeed * delta);
+  if (state.camera.position.y === groundY) state.verticalSpeed = 0;
+  applyCameraLook();
+}
+
 function updateMovement(delta) {
   if (!state.gameUnlocked) return;
   const speed = 4 * delta;
@@ -181,6 +213,7 @@ function animate(time) {
   const delta = Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
   updateMovement(delta);
+  applyGravity(delta);
   state.renderer.render(state.scene, state.camera);
   requestAnimationFrame(animate);
 }
