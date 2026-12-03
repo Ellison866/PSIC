@@ -5,6 +5,9 @@ const CONFIG = {
   WORLD_Z: 18,
   MAX_HEIGHT: 5,
   SEED: 20261120,
+  LOOK_SENSITIVITY: 0.006, // How far the view turns for each dragged pixel.
+  TURN_SPEED: 1.8, // Keyboard turn speed in radians per second.
+  MAX_PITCH: 0.72, // Highest and lowest vertical look angle.
   CAMERA: { x: 9, y: 4.6, z: 1.5, lookX: 9, lookY: 1.2, lookZ: 8 },
 };
 
@@ -16,7 +19,7 @@ const BLOCK_COLORS = {
   wood: "#d08a4b",
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set() };
+const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null };
 const canvas = document.getElementById("terrain-canvas");
 
 function key(x, y, z) { return `${x},${y},${z}`; }
@@ -137,23 +140,35 @@ function resize() {
   state.renderer.render(state.scene, state.camera);
 }
 
+function applyCameraLook() {
+  const distance = 7;
+  const target = {
+    x: state.camera.position.x + Math.sin(state.yaw) * distance,
+    y: state.camera.position.y + Math.sin(state.pitch) * distance,
+    z: state.camera.position.z + Math.cos(state.yaw) * distance,
+  };
+  state.camera.lookAt(target.x, target.y, target.z);
+}
+
 function moveCamera(direction, amount) {
   const nextX = state.camera.position.x + direction.x * amount;
   const nextZ = state.camera.position.z + direction.z * amount;
   if (nextX < 1 || nextX > CONFIG.WORLD_X - 2 || nextZ < 1 || nextZ > CONFIG.WORLD_Z - 2) return;
   state.camera.position.x = nextX;
   state.camera.position.z = nextZ;
-  state.camera.lookAt(nextX, CONFIG.CAMERA.lookY, nextZ + 7);
+  applyCameraLook();
 }
 
 function updateMovement(delta) {
   const speed = 4 * delta;
-  const forward = { x: 0, z: 1 };
-  const right = { x: 1, z: 0 };
+  const forward = { x: Math.sin(state.yaw), z: Math.cos(state.yaw) };
+  const right = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
   if (state.keys.has("w") || state.keys.has("arrowup")) moveCamera(forward, speed);
   if (state.keys.has("s") || state.keys.has("arrowdown")) moveCamera({ x: -forward.x, z: -forward.z }, speed);
   if (state.keys.has("a") || state.keys.has("arrowleft")) moveCamera(right, speed);
   if (state.keys.has("d") || state.keys.has("arrowright")) moveCamera({ x: -right.x, z: -right.z }, speed);
+  if (state.keys.has("q")) { state.yaw += CONFIG.TURN_SPEED * delta; applyCameraLook(); }
+  if (state.keys.has("e")) { state.yaw -= CONFIG.TURN_SPEED * delta; applyCameraLook(); }
 }
 
 let previousTime = performance.now();
@@ -169,7 +184,7 @@ generateTerrain();
 state.scene = buildScene();
 state.camera = new THREE.PerspectiveCamera(64, 1, .1, 100);
 state.camera.position.set(CONFIG.CAMERA.x, CONFIG.CAMERA.y, CONFIG.CAMERA.z);
-state.camera.lookAt(CONFIG.CAMERA.lookX, CONFIG.CAMERA.lookY, CONFIG.CAMERA.lookZ);
+applyCameraLook();
 state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 document.getElementById("world-seed").textContent = `SEED ${CONFIG.SEED} · THREE.JS VOXELS`;
@@ -183,6 +198,29 @@ document.addEventListener("keydown", (event) => {
   }
 });
 document.addEventListener("keyup", (event) => state.keys.delete(event.key.toLowerCase()));
+canvas.addEventListener("pointerdown", (event) => {
+  state.dragging = true;
+  state.lastPointer = { x: event.clientX, y: event.clientY };
+  canvas.classList.add("dragging");
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener("pointermove", (event) => {
+  if (!state.dragging || !state.lastPointer) return;
+  const deltaX = event.clientX - state.lastPointer.x;
+  const deltaY = event.clientY - state.lastPointer.y;
+  state.lastPointer = { x: event.clientX, y: event.clientY };
+  state.yaw -= deltaX * CONFIG.LOOK_SENSITIVITY;
+  state.pitch = Math.max(-CONFIG.MAX_PITCH, Math.min(CONFIG.MAX_PITCH, state.pitch - deltaY * CONFIG.LOOK_SENSITIVITY));
+  applyCameraLook();
+});
+function stopLooking(event) {
+  state.dragging = false;
+  state.lastPointer = null;
+  canvas.classList.remove("dragging");
+  if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+}
+canvas.addEventListener("pointerup", stopLooking);
+canvas.addEventListener("pointercancel", stopLooking);
 document.querySelectorAll("[data-move]").forEach((button) => {
   button.addEventListener("pointerdown", (event) => { event.preventDefault(); moveCamera(JSON.parse(button.dataset.move), .65); });
 });

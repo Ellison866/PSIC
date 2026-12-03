@@ -10,7 +10,8 @@ h1 span { color: #ffe06a; }
 .intro { max-width: 42rem; margin: 1rem auto .65rem; color: #eaf6e8; font-size: 1.1rem; line-height: 1.5; }
 .seed { margin: 0; color: #536c5a; font-size: .75rem; font-weight: 900; letter-spacing: .12em; }
 .terrain-card { position: relative; height: min(72vw, 700px); min-height: 430px; overflow: hidden; border: 5px solid #25323b; border-radius: 10px; background: #75c9db; box-shadow: 0 11px 0 rgba(25, 41, 48, .85), 0 24px 50px rgba(25, 60, 68, .25); }
-#terrain-canvas { display: block; width: 100%; height: 100%; }
+#terrain-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
+#terrain-canvas.dragging { cursor: grabbing; }
 .crosshair { position: absolute; left: 50%; top: 50%; color: #fff8e8; font-size: 1.8rem; font-weight: 900; line-height: 1; text-shadow: 2px 2px #26323a; pointer-events: none; transform: translate(-50%, -52%); }
 .movement-pad { position: absolute; right: 1rem; bottom: 1rem; display: grid; grid-template-columns: repeat(3, 2.7rem); gap: .3rem; opacity: .82; }
 .movement-pad button { border: 2px solid #25323b; border-radius: 6px; background: rgba(38, 53, 67, .86); color: #fff8e8; font-size: 1.1rem; min-height: 2.7rem; }

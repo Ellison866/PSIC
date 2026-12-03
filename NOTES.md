@@ -69,3 +69,5 @@ The terrain renderer now uses Three.js `WebGLRenderer`, `PerspectiveCamera`, tex
 Movement is now enabled with WASD/arrow keys and a four-button touch pad. The camera keeps a fixed height and stays inside the generated terrain bounds.
 
 The horizontal controls are mapped to match the screen: left/A moves left and right/D moves right.
+
+Camera looking is now enabled with Q/E and mouse or touch dragging. Movement follows the direction the camera is facing.
