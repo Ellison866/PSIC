@@ -1,5 +1,6 @@
 :root { color: #fff8e8; background: #7bcbe0; font-family: "Trebuchet MS", system-ui, sans-serif; }
 * { box-sizing: border-box; }
+.hidden { display: none !important; }
 body { margin: 0; min-height: 100vh; background: linear-gradient(#7bcbe0 0 38%, #b6df7c 38% 100%); }
 body::before { content: ""; position: fixed; inset: 0; pointer-events: none; opacity: .12; background-image: linear-gradient(45deg, #fff 25%, transparent 25%, transparent 75%, #fff 75%); background-size: 8px 8px; mix-blend-mode: soft-light; }
 .shell { width: min(1180px, 94vw); margin: 0 auto; padding: 5vh 0; }
@@ -12,6 +13,25 @@ h1 span { color: #ffe06a; }
 .terrain-card { position: relative; height: min(72vw, 700px); min-height: 430px; overflow: hidden; border: 5px solid #25323b; border-radius: 10px; background: #75c9db; box-shadow: 0 11px 0 rgba(25, 41, 48, .85), 0 24px 50px rgba(25, 60, 68, .25); }
 #terrain-canvas { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; }
 #terrain-canvas.dragging { cursor: grabbing; }
+.learning-panel { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(24, 47, 47, .38); z-index: 2; }
+.learning-card { width: min(600px, 94%); max-height: 94%; overflow: auto; padding: clamp(1.3rem, 4vw, 2.4rem); border: 3px solid #25323b; border-radius: 16px; background: rgba(255, 248, 232, .96); color: #25323b; box-shadow: 0 10px 0 rgba(37, 50, 59, .45); }
+.learning-card h2 { margin: 0 0 .7rem; font-size: clamp(1.6rem, 4vw, 2.6rem); }
+.learning-intro { margin: 0 0 1.1rem; line-height: 1.45; }
+.learning-card label { display: block; margin-bottom: .35rem; font-weight: 900; }
+.prompt-row { display: flex; gap: .55rem; }
+.prompt-row input { flex: 1; min-width: 0; border: 2px solid #78928a; border-radius: 8px; padding: .75rem; background: #fff; color: #25323b; }
+.primary { border: 0; border-radius: 8px; background: #ffe06a; color: #25323b; font-weight: 900; padding: .75rem 1rem; }
+.primary:disabled { cursor: wait; opacity: .55; }
+.learning-status { min-height: 1.4rem; margin: .85rem 0 0; color: #536c5a; font-weight: 800; }
+.lesson-card { margin-top: .7rem; padding-top: .9rem; border-top: 2px dashed #aab9a5; }
+.lesson-card h3 { margin: 0 0 .4rem; color: #385b4d; }
+.lesson-card p { line-height: 1.4; }
+.lesson-question { font-weight: 900; }
+.lesson-choices { display: grid; gap: .45rem; }
+.lesson-choice { border: 2px solid #78928a; border-radius: 8px; background: #eaf6e8; color: #25323b; padding: .65rem; text-align: left; font-weight: 700; }
+.lesson-choice:hover, .lesson-choice:focus-visible { border-color: #e4ae37; background: #fff2b5; }
+.learning-feedback { min-height: 1.3rem; margin-bottom: 0; font-weight: 900; }
+.learning-feedback.correct { color: #26734b; }.learning-feedback.wrong { color: #a33d3d; }
 .crosshair { position: absolute; left: 50%; top: 50%; color: #fff8e8; font-size: 1.8rem; font-weight: 900; line-height: 1; text-shadow: 2px 2px #26323a; pointer-events: none; transform: translate(-50%, -52%); }
 .movement-pad { position: absolute; right: 1rem; bottom: 1rem; display: grid; grid-template-columns: repeat(3, 2.7rem); gap: .3rem; opacity: .82; }
 .movement-pad button { border: 2px solid #25323b; border-radius: 6px; background: rgba(38, 53, 67, .86); color: #fff8e8; font-size: 1.1rem; min-height: 2.7rem; }
@@ -22,4 +42,4 @@ h1 span { color: #ffe06a; }
 .legend span { display: inline-flex; align-items: center; gap: .4rem; }
 .swatch { display: inline-block; width: 20px; height: 20px; border: 2px solid rgba(0,0,0,.25); box-shadow: inset 0 -4px rgba(0,0,0,.16); }
 .grass { background: #63b952; }.dirt { background: #a96942; }.stone { background: #819299; }.water { background: #4eb9d6; }.wood { background: #b67440; }
-@media (max-width: 700px) { .terrain-card { height: 78vw; min-height: 320px; } .legend { gap: .55rem .8rem; font-size: .86rem; } .swatch { width: 17px; height: 17px; } }
+@media (max-width: 700px) { .terrain-card { height: 78vw; min-height: 320px; } .legend { gap: .55rem .8rem; font-size: .86rem; } .swatch { width: 17px; height: 17px; } .prompt-row { flex-direction: column; } }

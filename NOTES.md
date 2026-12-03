@@ -71,3 +71,11 @@ Movement is now enabled with WASD/arrow keys and a four-button touch pad. The ca
 The horizontal controls are mapped to match the screen: left/A moves left and right/D moves right.
 
 Camera looking is now enabled with Q/E and mouse or touch dragging. Movement follows the direction the camera is facing.
+
+## AI learning gate
+
+The player now enters a subject, receives a short AI-generated lesson and question, and must answer correctly before the terrain controls unlock. The server sends the project brief as AI instructions and keeps the key private.
+
+## Next plan: topic modding pathway
+
+Create a safe Mind Blocks Mod format with `topic`, `worldName`, `lesson`, `quest`, `blockTheme`, and `terrainSeed`. The server will ask the AI for this structured data, validate it against an allowlist, and never run AI-generated code. The client will use the mod to rename the world, change terrain colors, create a repeatable topic-based world, and show the lesson and quest inside that world. Document the format in `MODDING.md`.

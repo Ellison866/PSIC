@@ -19,8 +19,11 @@ const BLOCK_COLORS = {
   wood: "#d08a4b",
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null };
+const state = { voxels: new Map(), scene: null, camera: null, renderer: null, keys: new Set(), yaw: 0, pitch: -0.45, dragging: false, lastPointer: null, gameUnlocked: false, lesson: null };
 const canvas = document.getElementById("terrain-canvas");
+const learningPanel = document.getElementById("learning-panel");
+const learningForm = document.getElementById("learning-form");
+const lessonCard = document.getElementById("lesson-card");
 
 function key(x, y, z) { return `${x},${y},${z}`; }
 function setVoxel(x, y, z, type) { state.voxels.set(key(x, y, z), type); }
@@ -151,6 +154,7 @@ function applyCameraLook() {
 }
 
 function moveCamera(direction, amount) {
+  if (!state.gameUnlocked) return;
   const nextX = state.camera.position.x + direction.x * amount;
   const nextZ = state.camera.position.z + direction.z * amount;
   if (nextX < 1 || nextX > CONFIG.WORLD_X - 2 || nextZ < 1 || nextZ > CONFIG.WORLD_Z - 2) return;
@@ -160,6 +164,7 @@ function moveCamera(direction, amount) {
 }
 
 function updateMovement(delta) {
+  if (!state.gameUnlocked) return;
   const speed = 4 * delta;
   const forward = { x: Math.sin(state.yaw), z: Math.cos(state.yaw) };
   const right = { x: Math.cos(state.yaw), z: -Math.sin(state.yaw) };
@@ -191,21 +196,23 @@ document.getElementById("world-seed").textContent = `SEED ${CONFIG.SEED} · THRE
 window.addEventListener("resize", resize);
 resize();
 document.addEventListener("keydown", (event) => {
+  if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) || event.target.isContentEditable) return;
   const keyName = event.key.toLowerCase();
-  if (["w", "a", "s", "d", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(keyName)) {
+  if (["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(keyName)) {
     event.preventDefault();
     state.keys.add(keyName);
   }
 });
 document.addEventListener("keyup", (event) => state.keys.delete(event.key.toLowerCase()));
 canvas.addEventListener("pointerdown", (event) => {
+  if (!state.gameUnlocked) return;
   state.dragging = true;
   state.lastPointer = { x: event.clientX, y: event.clientY };
   canvas.classList.add("dragging");
   canvas.setPointerCapture(event.pointerId);
 });
 canvas.addEventListener("pointermove", (event) => {
-  if (!state.dragging || !state.lastPointer) return;
+  if (!state.gameUnlocked || !state.dragging || !state.lastPointer) return;
   const deltaX = event.clientX - state.lastPointer.x;
   const deltaY = event.clientY - state.lastPointer.y;
   state.lastPointer = { x: event.clientX, y: event.clientY };
@@ -222,6 +229,64 @@ function stopLooking(event) {
 canvas.addEventListener("pointerup", stopLooking);
 canvas.addEventListener("pointercancel", stopLooking);
 document.querySelectorAll("[data-move]").forEach((button) => {
-  button.addEventListener("pointerdown", (event) => { event.preventDefault(); moveCamera(JSON.parse(button.dataset.move), .65); });
+  button.addEventListener("pointerdown", (event) => { event.preventDefault(); if (state.gameUnlocked) moveCamera(JSON.parse(button.dataset.move), .65); });
+});
+
+function showLearningError(message) {
+  document.getElementById("learning-status").textContent = message || "The AI could not answer. Check the internet and try again.";
+}
+
+function showLesson(lesson) {
+  state.lesson = lesson;
+  document.getElementById("lesson-title").textContent = lesson.quest || "Your learning quest";
+  document.getElementById("lesson-text").textContent = lesson.lesson || "Read this short idea, then answer the quest below.";
+  document.getElementById("lesson-question").textContent = lesson.question;
+  const choices = document.getElementById("lesson-choices");
+  choices.innerHTML = "";
+  lesson.choices.forEach((choice, index) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "lesson-choice";
+    button.textContent = choice;
+    button.addEventListener("click", () => answerLesson(index));
+    choices.appendChild(button);
+  });
+  lessonCard.classList.remove("hidden");
+}
+
+function answerLesson(index) {
+  if (!state.lesson || state.gameUnlocked) return;
+  const feedback = document.getElementById("learning-feedback");
+  if (index !== state.lesson.answerIndex) {
+    feedback.textContent = "Not quite yet. Try another answer.";
+    feedback.className = "learning-feedback wrong";
+    return;
+  }
+  state.gameUnlocked = true;
+  feedback.textContent = "Correct! The valley is unlocked. Use WASD, Q/E, or drag to explore.";
+  feedback.className = "learning-feedback correct";
+  document.getElementById("world-seed").textContent = `SUBJECT: ${document.getElementById("subject-input").value.trim()} · LEARNED`;
+  learningPanel.classList.add("hidden");
+}
+
+learningForm.addEventListener("submit", async (event) => {
+  event.preventDefault();
+  const subject = document.getElementById("subject-input").value.trim();
+  if (!subject) return;
+  const askButton = document.getElementById("ask-button");
+  askButton.disabled = true;
+  document.getElementById("learning-status").textContent = "Thinking…";
+  document.getElementById("learning-feedback").textContent = "";
+  try {
+    const response = await fetch("/api/learn", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ subject }) });
+    const data = await response.json();
+    if (!response.ok) throw new Error(data?.error?.message || "The AI could not answer. Check the internet and try again.");
+    document.getElementById("learning-status").textContent = "Read the lesson and answer the quest to unlock the valley.";
+    showLesson(data);
+  } catch (error) {
+    showLearningError(error.message);
+  } finally {
+    askButton.disabled = false;
+  }
 });
 requestAnimationFrame(animate);

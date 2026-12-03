@@ -17,6 +17,28 @@
       <section class="terrain-card" aria-label="Textured voxel terrain">
         <canvas id="terrain-canvas" aria-label="Fixed first-person textured voxel terrain"></canvas>
         <span class="crosshair" aria-hidden="true">+</span>
+        <div id="learning-panel" class="learning-panel">
+          <div class="learning-card">
+            <p class="eyebrow">Learn to unlock</p>
+            <h2>Choose a subject</h2>
+            <p class="learning-intro">Mind Blocks will make a short lesson and quest. Answer it correctly to enter the valley.</p>
+            <form id="learning-form" class="learning-form">
+              <label for="subject-input">What do you want to learn?</label>
+              <div class="prompt-row">
+                <input id="subject-input" maxlength="80" placeholder="Try planets or fractions" required />
+                <button id="ask-button" class="primary" type="submit">Make my quest</button>
+              </div>
+            </form>
+            <p id="learning-status" class="learning-status" role="status"></p>
+            <div id="lesson-card" class="lesson-card hidden">
+              <h3 id="lesson-title">Your lesson</h3>
+              <p id="lesson-text"></p>
+              <p id="lesson-question" class="lesson-question"></p>
+              <div id="lesson-choices" class="lesson-choices"></div>
+              <p id="learning-feedback" class="learning-feedback" role="status"></p>
+            </div>
+          </div>
+        </div>
         <div class="movement-pad" aria-label="Touch movement controls">
           <button type="button" data-move='{"x":0,"z":1}' aria-label="Move forward">▲</button>
           <button type="button" data-move='{"x":1,"z":0}' aria-label="Move left">◀</button>

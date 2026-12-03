@@ -51,7 +51,7 @@ async function createQuest(subject) {
       model,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: `${brief}\n\nReturn only JSON with: quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). Double-check the answer. Be kind and concise.` },
+        { role: "system", content: `${brief}\n\nReturn only JSON with: lesson (one or two short age-appropriate sentences), quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). Double-check the answer. Be kind and concise.` },
         { role: "user", content: `Make one learning quest about: ${subject}` }
       ]
     })
@@ -62,7 +62,7 @@ async function createQuest(subject) {
   const content = data.choices?.[0]?.message?.content;
   if (!content) throw new Error("OpenAI returned an empty quest.");
   const quest = JSON.parse(content);
-  if (!quest.quest || !quest.question || !Array.isArray(quest.choices) || quest.choices.length !== 3 || !Number.isInteger(quest.answerIndex)) throw new Error("OpenAI returned an incomplete quest.");
+  if (!quest.lesson || !quest.quest || !quest.question || !Array.isArray(quest.choices) || quest.choices.length !== 3 || !Number.isInteger(quest.answerIndex)) throw new Error("OpenAI returned an incomplete learning quest.");
   return quest;
 }
 
