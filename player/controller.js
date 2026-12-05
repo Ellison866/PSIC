@@ -1,16 +1,34 @@
 export function createPlayerController({ camera, canvas, voxels, config, isUnlocked }) {
-  const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, dragging: false, lastPointer: null };
+  const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, jumpQueued: false, onGround: false, dragging: false, lastPointer: null };
+  const radius = config.PLAYER_RADIUS;
   function applyCameraLook() {
     const distance = 7;
     camera.lookAt(camera.position.x + Math.sin(input.yaw) * distance, camera.position.y + Math.sin(input.pitch) * distance, camera.position.z + Math.cos(input.yaw) * distance);
   }
+  function hasBlock(x, y, z) { return voxels.has(`${x},${y},${z}`); }
+
+  function collidesAt(x, eyeY, z) {
+    const bottom = eyeY - config.PLAYER_EYE_HEIGHT;
+    const top = bottom + config.PLAYER_HEIGHT;
+    for (let blockX = Math.floor(x - radius); blockX <= Math.floor(x + radius); blockX += 1) {
+      for (let blockZ = Math.floor(z - radius); blockZ <= Math.floor(z + radius); blockZ += 1) {
+        for (let blockY = Math.floor(bottom); blockY <= Math.floor(top); blockY += 1) {
+          if (hasBlock(blockX, blockY, blockZ)) return true;
+        }
+      }
+    }
+    return false;
+  }
+
   function groundHeightAt(x, z) {
-    const columnX = Math.floor(x);
-    const columnZ = Math.floor(z);
     let highestBlock = -1;
-    for (const location of voxels.keys()) {
-      const [blockX, blockY, blockZ] = location.split(",").map(Number);
-      if (blockX === columnX && blockZ === columnZ) highestBlock = Math.max(highestBlock, blockY);
+    for (let blockX = Math.floor(x - radius); blockX <= Math.floor(x + radius); blockX += 1) {
+      for (let blockZ = Math.floor(z - radius); blockZ <= Math.floor(z + radius); blockZ += 1) {
+        for (const location of voxels.keys()) {
+          const [voxelX, voxelY, voxelZ] = location.split(",").map(Number);
+          if (voxelX === blockX && voxelZ === blockZ) highestBlock = Math.max(highestBlock, voxelY);
+        }
+      }
     }
     return highestBlock < 0 ? null : highestBlock + 1 + config.PLAYER_EYE_HEIGHT;
   }
@@ -18,10 +36,17 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     if (!isUnlocked()) return;
     const nextX = camera.position.x + direction.x * amount;
     const nextZ = camera.position.z + direction.z * amount;
-    if (nextX < 1 || nextX > config.WORLD_X - 2 || nextZ < 1 || nextZ > config.WORLD_Z - 2) return;
-    camera.position.x = nextX;
-    camera.position.z = nextZ;
+    if (nextX >= 1 && nextX <= config.WORLD_X - 2 && !collidesAt(nextX, camera.position.y, camera.position.z)) camera.position.x = nextX;
+    if (nextZ >= 1 && nextZ <= config.WORLD_Z - 2 && !collidesAt(camera.position.x, camera.position.y, nextZ)) camera.position.z = nextZ;
     applyCameraLook();
+  }
+
+  function jump() {
+    if (isUnlocked() && input.onGround) {
+      input.jumpQueued = false;
+      input.onGround = false;
+      input.verticalSpeed = config.JUMP_SPEED;
+    }
   }
   function update(delta) {
     if (!isUnlocked()) { input.verticalSpeed = 0; return; }
@@ -34,16 +59,26 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     if (input.keys.has("d") || input.keys.has("arrowright")) move({ x: -right.x, z: -right.z }, speed);
     if (input.keys.has("q")) { input.yaw += config.TURN_SPEED * delta; applyCameraLook(); }
     if (input.keys.has("e")) { input.yaw -= config.TURN_SPEED * delta; applyCameraLook(); }
+    if (input.jumpQueued) jump();
     const groundY = groundHeightAt(camera.position.x, camera.position.z);
     if (groundY === null) return;
-    if (camera.position.y <= groundY) { camera.position.y = groundY; input.verticalSpeed = 0; return; }
     input.verticalSpeed = Math.max(-config.MAX_FALL_SPEED, input.verticalSpeed - config.GRAVITY * delta);
-    camera.position.y = Math.max(groundY, camera.position.y + input.verticalSpeed * delta);
-    if (camera.position.y === groundY) input.verticalSpeed = 0;
+    const nextY = camera.position.y + input.verticalSpeed * delta;
+    if (input.verticalSpeed <= 0 && nextY <= groundY) {
+      camera.position.y = groundY;
+      input.verticalSpeed = 0;
+      input.onGround = true;
+    } else if (input.verticalSpeed > 0 && collidesAt(camera.position.x, nextY, camera.position.z)) {
+      input.verticalSpeed = 0;
+    } else {
+      camera.position.y = nextY;
+      input.onGround = false;
+    }
     applyCameraLook();
   }
   function onKeyDown(event) {
     if (["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName) || event.target.isContentEditable) return;
+    if (event.code === "Space") { event.preventDefault(); if (!event.repeat) input.jumpQueued = true; return; }
     const keyName = event.key.toLowerCase();
     if (["w", "a", "s", "d", "q", "e", "arrowup", "arrowdown", "arrowleft", "arrowright"].includes(keyName)) { event.preventDefault(); input.keys.add(keyName); }
   }
@@ -77,5 +112,6 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
   canvas.addEventListener("pointerup", stopLooking);
   canvas.addEventListener("pointercancel", stopLooking);
   document.querySelectorAll("[data-move]").forEach((button) => button.addEventListener("pointerdown", (event) => { event.preventDefault(); move(JSON.parse(button.dataset.move), .65); }));
+  document.querySelector("[data-jump]")?.addEventListener("pointerdown", (event) => { event.preventDefault(); input.jumpQueued = true; });
   return { update, applyCameraLook };
 }
