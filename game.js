@@ -15,6 +15,20 @@ const state = { voxels: new Map(), scene: null, camera: null, renderer: null, ga
 const canvas = document.getElementById("terrain-canvas");
 let player;
 
+const CHARACTERS = {
+  terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
+  ember: { name: "Ember", motto: "“Stay curious. Make something bright.”" },
+};
+
+function chooseCharacter(value) {
+  const character = CHARACTERS[value] || CHARACTERS.terra;
+  const card = document.querySelector(".player-character");
+  card.dataset.character = value in CHARACTERS ? value : "terra";
+  card.setAttribute("aria-label", `Player character ${character.name}`);
+  card.querySelector(".character-name").textContent = character.name;
+  card.querySelector(".character-motto").textContent = character.motto;
+}
+
 function activeTheme() { return WORLD_THEMES[state.mod?.theme] || WORLD_THEMES.meadow; }
 
 function rebuildWorld() {
@@ -42,6 +56,7 @@ rebuildWorld();
 player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked });
 createLessonController({ state, onUnlock: applyTopicMod });
 document.getElementById("world-seed").textContent = `SEED ${CONFIG.SEED} · THREE.JS VOXELS`;
+document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
 window.addEventListener("resize", () => resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene }));
 
 let previousTime = performance.now();
