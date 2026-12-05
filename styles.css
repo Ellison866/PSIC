@@ -15,6 +15,17 @@ h1 span { color: #ffe06a; }
 #terrain-canvas.dragging { cursor: grabbing; }
 .learning-panel { position: absolute; inset: 0; display: grid; place-items: center; padding: 1rem; background: rgba(24, 47, 47, .38); z-index: 2; }
 .learning-card { width: min(600px, 94%); max-height: 94%; overflow: auto; padding: clamp(1.3rem, 4vw, 2.4rem); border: 3px solid #25323b; border-radius: 16px; background: rgba(255, 248, 232, .96); color: #25323b; box-shadow: 0 10px 0 rgba(37, 50, 59, .45); }
+.player-character { display: flex; align-items: center; gap: .9rem; margin: -.25rem 0 1.1rem; padding: .7rem .8rem; border: 2px solid #c5d3c4; border-radius: 12px; background: #eaf6e8; }
+.terra-avatar { position: relative; flex: 0 0 74px; width: 74px; height: 86px; image-rendering: pixelated; filter: drop-shadow(3px 4px 0 rgba(37, 50, 59, .2)); }
+.terra-hair, .terra-face, .terra-jacket, .terra-boot { position: absolute; display: block; }
+.terra-hair { left: 17px; top: 4px; width: 40px; height: 26px; border: 3px solid #25323b; background: #6b4934; box-shadow: 7px 6px 0 #8b5a3c; }
+.terra-face { left: 22px; top: 24px; width: 30px; height: 26px; border: 3px solid #25323b; background: #f0bd86; }
+.terra-eye { position: absolute; top: 8px; width: 4px; height: 5px; background: #25323b; }
+.terra-eye-left { left: 6px; }.terra-eye-right { right: 6px; }
+.terra-jacket { left: 14px; top: 49px; width: 46px; height: 29px; border: 3px solid #25323b; background: #2d9c9a; box-shadow: inset 0 -7px #237a7a; }
+.terra-boot { top: 76px; width: 17px; height: 9px; border: 3px solid #25323b; background: #805334; }.terra-boot-left { left: 17px; }.terra-boot-right { right: 17px; }
+.character-label { margin: 0; color: #536c5a; font-size: .72rem; font-weight: 900; letter-spacing: .1em; text-transform: uppercase; }
+.character-name { margin: .1rem 0 .1rem; color: #385b4d; font-size: 1.45rem; }.character-motto { margin: 0; color: #25323b; font-weight: 800; line-height: 1.3; }
 .learning-card h2 { margin: 0 0 .7rem; font-size: clamp(1.6rem, 4vw, 2.6rem); }
 .learning-intro { margin: 0 0 1.1rem; line-height: 1.45; }
 .learning-card label { display: block; margin-bottom: .35rem; font-weight: 900; }
