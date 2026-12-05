@@ -38,7 +38,7 @@ function activeTheme() { return WORLD_THEMES[state.mod?.theme] || WORLD_THEMES.m
 
 function rebuildWorld() {
   generateTerrain({ voxels: state.voxels, config: CONFIG, mod: state.mod });
-  state.scene = createScene({ voxels: state.voxels, blockColors: BLOCK_COLORS, theme: activeTheme() });
+  state.scene = createScene({ voxels: state.voxels, blockColors: BLOCK_COLORS, theme: activeTheme(), textures: state.mod?.textures });
   resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene });
 }
 

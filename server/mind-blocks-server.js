@@ -43,6 +43,22 @@ function readBody(request) {
   });
 }
 
+function validateTextures(textures, blockSet) {
+  if (textures === undefined) return {};
+  if (!textures || typeof textures !== "object" || Array.isArray(textures)) throw new Error("OpenAI returned invalid texture maps.");
+  const safe = {};
+  blockSet.forEach((block) => {
+    const texture = textures[block];
+    if (texture === undefined) return;
+    const palette = texture?.palette?.map((color) => typeof color === "string" ? (color.trim().startsWith("#") ? color.trim() : `#${color.trim()}`) : color);
+    const map = texture?.map?.map((row) => Array.isArray(row) ? row.join("") : typeof row === "string" ? row.replace(/\s+/g, "") : row);
+    if (!texture || !Array.isArray(palette) || palette.length < 1 || palette.length > 16 || palette.some((color) => typeof color !== "string" || !/^#[0-9a-f]{6}$/i.test(color)) || !Array.isArray(map) || map.length !== 16 || map.some((row) => typeof row !== "string" || row.length !== 16 || !/^[0-9a-f]+$/i.test(row))) throw new Error(`OpenAI returned an invalid 16x16 texture map for ${block}.`);
+    if (map.some((row) => [...row].some((index) => parseInt(index, 16) >= palette.length))) throw new Error(`OpenAI returned an invalid texture palette index for ${block}.`);
+    safe[block] = { palette, map };
+  });
+  return safe;
+}
+
 async function createQuest(subject) {
   const model = modelFromNotes();
   const brief = fs.readFileSync(path.join(ROOT, "BRIEF.md"), "utf8");
@@ -54,7 +70,7 @@ async function createQuest(subject) {
       model,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: `${brief}\n\nReturn only JSON with a mod object containing: worldName (short friendly title), theme (one of meadow, ocean, space, desert, forest), blockSet (an array using only grass, dirt, stone, water, wood, leaf, apple, coral, crystal, cactus), generationRules (an object with structure set to classic, apple-grove, coral-reef, crystal-field, or cactus-garden and density set to low, medium, or high), lesson (one or two short age-appropriate sentences), quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). For an apple topic, use apple-grove and include apple and leaf. The topic itself becomes the world theme. Double-check the answer. Be kind and concise. Never return code.` },
+        { role: "system", content: `${brief}\n\nReturn only JSON with a mod object containing: worldName (short friendly title), theme (one of meadow, ocean, space, desert, forest), blockSet (an array using only grass, dirt, stone, water, wood, leaf, apple, coral, crystal, cactus), generationRules (an object with structure set to classic, apple-grove, coral-reef, crystal-field, or cactus-garden and density set to low, medium, or high), textures (an object keyed by any blockSet item; each value has palette with 1 to 16 six-digit hex colors and map with exactly 16 strings of exactly 16 hexadecimal palette indexes; make textures visually match the subject, such as apple skin and highlights for an apple topic), lesson (one or two short age-appropriate sentences), quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). For an apple topic, use apple-grove and include apple and leaf. The topic itself becomes the world theme. Double-check the answer. Be kind and concise. Never return code.` },
         { role: "user", content: `Make one learning quest about: ${subject}` }
       ]
     })
@@ -68,7 +84,7 @@ async function createQuest(subject) {
   const mod = quest.mod || quest;
   if (!mod.worldName || !ALLOWED_THEMES.has(mod.theme) || !Array.isArray(mod.blockSet) || !mod.blockSet.length || mod.blockSet.some((block) => !ALLOWED_BLOCKS.has(block)) || !mod.generationRules || !ALLOWED_GENERATORS.has(mod.generationRules.structure) || !["low", "medium", "high"].includes(mod.generationRules.density) || !mod.lesson || !mod.quest || !mod.question || !Array.isArray(mod.choices) || mod.choices.length !== 3 || !Number.isInteger(mod.answerIndex) || mod.answerIndex < 0 || mod.answerIndex > 2) throw new Error("OpenAI returned an incomplete safe topic mod.");
   const terrainSeed = [...subject].reduce((seed, character) => ((seed * 31) + character.charCodeAt(0)) >>> 0, 17);
-  return { ...mod, terrainSeed };
+  return { ...mod, textures: validateTextures(mod.textures, mod.blockSet), terrainSeed };
 }
 
 function serveFile(request, response, pathname) {

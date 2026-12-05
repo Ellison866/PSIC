@@ -1,6 +1,21 @@
 import * as THREE from "three";
 
-function createBlockTexture(type, blockColors) {
+function createBlockTexture(type, blockColors, textures = {}) {
+  const custom = textures[type];
+  if (custom) {
+    const textureCanvas = document.createElement("canvas");
+    textureCanvas.width = 16;
+    textureCanvas.height = 16;
+    const context = textureCanvas.getContext("2d");
+    custom.map.forEach((row, y) => [...row].forEach((paletteIndex, x) => {
+      context.fillStyle = custom.palette[parseInt(paletteIndex, 16)];
+      context.fillRect(x, y, 1, 1);
+    }));
+    const texture = new THREE.CanvasTexture(textureCanvas);
+    texture.magFilter = THREE.NearestFilter;
+    texture.minFilter = THREE.NearestFilter;
+    return texture;
+  }
   const textureCanvas = document.createElement("canvas");
   textureCanvas.width = 32;
   textureCanvas.height = 32;
@@ -34,7 +49,7 @@ function addSun(scene) {
   scene.add(sun);
 }
 
-export function createScene({ voxels, blockColors, theme }) {
+export function createScene({ voxels, blockColors, theme, textures = {} }) {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(theme.sky);
   scene.fog = new THREE.Fog(theme.fog, 16, 38);
@@ -51,7 +66,7 @@ export function createScene({ voxels, blockColors, theme }) {
   });
   blocksByType.forEach((blocks, type) => {
     if (!blocks.length) return;
-    const material = new THREE.MeshLambertMaterial({ map: createBlockTexture(type, blockColors) });
+    const material = new THREE.MeshLambertMaterial({ map: createBlockTexture(type, blockColors, textures) });
     const mesh = new THREE.InstancedMesh(geometry, material, blocks.length);
     blocks.forEach((block, index) => {
       const matrix = new THREE.Matrix4();
