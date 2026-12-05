@@ -18,6 +18,11 @@ let player;
 const CHARACTERS = {
   terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
   ember: { name: "Ember", motto: "“Stay curious. Make something bright.”" },
+  moss: { name: "Moss", motto: "“Grow patiently. Care for every corner.”" },
+  sky: { name: "Sky", motto: "“Look higher. Wonder farther.”" },
+  flint: { name: "Flint", motto: "“Try, test, and keep tinkering.”" },
+  river: { name: "River", motto: "“Follow questions to new places.”" },
+  nova: { name: "Nova", motto: "“Small sparks can light the way.”" },
 };
 
 function chooseCharacter(value) {

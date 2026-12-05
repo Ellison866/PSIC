@@ -30,6 +30,16 @@ h1 span { color: #ffe06a; }
 .character-select { width: 100%; margin-bottom: 1.05rem; border: 2px solid #78928a; border-radius: 8px; padding: .65rem; background: #fff; color: #25323b; font: inherit; font-weight: 800; }
 .player-character[data-character="ember"] .terra-hair { background: #4b3340; box-shadow: 7px 6px 0 #704457; }
 .player-character[data-character="ember"] .terra-jacket { background: #d95d4f; box-shadow: inset 0 -7px #a9433e; }
+.player-character[data-character="moss"] .terra-hair { background: #3e4932; box-shadow: 7px 6px 0 #657746; }
+.player-character[data-character="moss"] .terra-jacket { background: #6caa62; box-shadow: inset 0 -7px #4e804b; }
+.player-character[data-character="sky"] .terra-hair { background: #344d63; box-shadow: 7px 6px 0 #527b98; }
+.player-character[data-character="sky"] .terra-jacket { background: #5a9ed1; box-shadow: inset 0 -7px #3e75a6; }
+.player-character[data-character="flint"] .terra-hair { background: #4c3c35; box-shadow: 7px 6px 0 #80604b; }
+.player-character[data-character="flint"] .terra-jacket { background: #8d7a8f; box-shadow: inset 0 -7px #665669; }
+.player-character[data-character="river"] .terra-hair { background: #283f45; box-shadow: 7px 6px 0 #39707a; }
+.player-character[data-character="river"] .terra-jacket { background: #4db5a5; box-shadow: inset 0 -7px #358277; }
+.player-character[data-character="nova"] .terra-hair { background: #523b72; box-shadow: 7px 6px 0 #8061a8; }
+.player-character[data-character="nova"] .terra-jacket { background: #d16bb4; box-shadow: inset 0 -7px #a84891; }
 .learning-card h2 { margin: 0 0 .7rem; font-size: clamp(1.6rem, 4vw, 2.6rem); }
 .learning-intro { margin: 0 0 1.1rem; line-height: 1.45; }
 .learning-card label { display: block; margin-bottom: .35rem; font-weight: 900; }
