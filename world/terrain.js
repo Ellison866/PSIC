@@ -1,6 +1,6 @@
 export const BLOCK_COLORS = {
   grass: "#72c45a", dirt: "#b8784a", stone: "#aebcc0", water: "#55bdd7", wood: "#d08a4b",
-  leaf: "#3a9d55", apple: "#e84f5a", coral: "#f28c79", crystal: "#9c8cff", cactus: "#5cae6b",
+  leaf: "#3a9d55", apple: "#e84f5a", coral: "#f28c79", crystal: "#9c8cff", cactus: "#5cae6b", gold: "#ffd84d",
 };
 
 export const WORLD_THEMES = {

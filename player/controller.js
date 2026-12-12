@@ -1,6 +1,10 @@
-export function createPlayerController({ camera, canvas, voxels, config, isUnlocked }) {
+import * as THREE from "three";
+
+export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, onGoldenBlockHit }) {
   const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, jumpQueued: false, onGround: false, dragging: false, lastPointer: null };
   const radius = config.PLAYER_RADIUS;
+  const raycaster = new THREE.Raycaster();
+  const pointer = new THREE.Vector2();
   function applyCameraLook() {
     const distance = 7;
     camera.lookAt(camera.position.x + Math.sin(input.yaw) * distance, camera.position.y + Math.sin(input.pitch) * distance, camera.position.z + Math.cos(input.yaw) * distance);
@@ -105,9 +109,19 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     canvas.classList.remove("dragging");
     if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
   }
+  function onCanvasTap(event) {
+    if (!isUnlocked() || !getScene || !onGoldenBlockHit) return;
+    const bounds = canvas.getBoundingClientRect();
+    pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
+    pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
+    raycaster.setFromCamera(pointer, camera);
+    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType === "gold");
+    if (hit) onGoldenBlockHit();
+  }
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);
   canvas.addEventListener("pointerdown", onPointerDown);
+  canvas.addEventListener("click", onCanvasTap);
   canvas.addEventListener("pointermove", onPointerMove);
   canvas.addEventListener("pointerup", stopLooking);
   canvas.addEventListener("pointercancel", stopLooking);

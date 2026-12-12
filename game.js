@@ -11,7 +11,7 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null };
+const state = { voxels: new Map(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, goldenRound: 0, goldenCount: 0, goldenTarget: null };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 
@@ -36,8 +36,31 @@ function chooseCharacter(value) {
 
 function activeTheme() { return WORLD_THEMES[state.mod?.theme] || WORLD_THEMES.meadow; }
 
+function placeGoldenBlock() {
+  const candidates = [];
+  state.voxels.forEach((type, location) => {
+    if (type !== "grass") return;
+    const [x, y, z] = location.split(",").map(Number);
+    if (x > 1 && x < CONFIG.WORLD_X - 2 && z > 1 && z < CONFIG.WORLD_Z - 2) candidates.push({ x, y: y + 1, z });
+  });
+  if (!candidates.length) return;
+  const nearby = state.camera ? candidates.filter((candidate) => Math.abs(candidate.x - state.camera.position.x) < 5 && candidate.z > state.camera.position.z + 3 && candidate.z < state.camera.position.z + 12) : [];
+  const choices = nearby.length ? nearby : candidates;
+  const choice = choices[state.goldenRound % choices.length];
+  state.goldenTarget = choice;
+  state.voxels.set(`${choice.x},${choice.y},${choice.z}`, "gold");
+}
+
+function collectGoldenBlock() {
+  state.goldenCount += 1;
+  state.goldenRound += 1;
+  rebuildWorld();
+  document.getElementById("world-seed").textContent = `GOLD BLOCKS: ${state.goldenCount} · FIND THE NEXT ONE`;
+}
+
 function rebuildWorld() {
   generateTerrain({ voxels: state.voxels, config: CONFIG, mod: state.mod });
+  placeGoldenBlock();
   state.scene = createScene({ voxels: state.voxels, blockColors: BLOCK_COLORS, theme: activeTheme(), textures: state.mod?.textures });
   resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene });
 }
@@ -49,7 +72,7 @@ function applyTopicMod(mod) {
   rebuildWorld();
   player.applyCameraLook();
   document.getElementById("world-title").textContent = mod.worldName;
-  document.getElementById("world-seed").textContent = `${mod.worldName.toUpperCase()} · ${mod.generationRules.structure.toUpperCase()} · ${mod.blockSet.join(", ").toUpperCase()}`;
+  document.getElementById("world-seed").textContent = `${mod.worldName.toUpperCase()} · GOLD BLOCK ACTIVE · ${mod.generationRules.structure.toUpperCase()}`;
 }
 
 state.camera = new THREE.PerspectiveCamera(64, 1, .1, 100);
@@ -58,9 +81,9 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, onGoldenBlockHit: collectGoldenBlock });
 createLessonController({ state, onUnlock: applyTopicMod });
-document.getElementById("world-seed").textContent = `SEED ${CONFIG.SEED} · THREE.JS VOXELS`;
+document.getElementById("world-seed").textContent = `GOLD BLOCK: FIND THE GLOWING BLOCK · SEED ${CONFIG.SEED}`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
 window.addEventListener("resize", () => resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene }));
 

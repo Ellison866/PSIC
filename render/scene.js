@@ -23,7 +23,22 @@ function createBlockTexture(type, blockColors, textures = {}) {
   context.fillStyle = blockColors[type];
   context.fillRect(0, 0, 32, 32);
   context.fillStyle = type === "water" ? "rgba(225,255,255,.28)" : "rgba(30,50,35,.2)";
-  if (type === "water") for (let y = 4; y < 32; y += 8) context.fillRect(0, y, 32, 2);
+  if (type === "gold") {
+    const goldPixels = ["#d39d0b", "#e7b91a", "#f6d43b", "#ffe978", "#c38e0a"];
+    for (let y = 0; y < 32; y += 4) {
+      for (let x = 0; x < 32; x += 4) {
+        const paletteIndex = ((x * 7 + y * 11) % goldPixels.length);
+        context.fillStyle = goldPixels[paletteIndex];
+        context.fillRect(x, y, 4, 4);
+      }
+    }
+    context.fillStyle = "#fff3a3";
+    context.fillRect(4, 4, 8, 4);
+    context.fillRect(20, 12, 8, 4);
+    context.fillStyle = "rgba(151, 103, 4, .42)";
+    context.fillRect(0, 28, 32, 4);
+    context.fillRect(28, 0, 4, 32);
+  } else if (type === "water") for (let y = 4; y < 32; y += 8) context.fillRect(0, y, 32, 2);
   else if (type === "wood") for (let x = 3; x < 32; x += 8) context.fillRect(x, 0, 2, 32);
   else for (let x = 3; x < 32; x += 8) for (let y = 3; y < 32; y += 8) context.fillRect(x, y, 3, 3);
   const texture = new THREE.CanvasTexture(textureCanvas);
@@ -68,6 +83,7 @@ export function createScene({ voxels, blockColors, theme, textures = {} }) {
     if (!blocks.length) return;
     const material = new THREE.MeshLambertMaterial({ map: createBlockTexture(type, blockColors, textures) });
     const mesh = new THREE.InstancedMesh(geometry, material, blocks.length);
+    mesh.userData.blockType = type;
     blocks.forEach((block, index) => {
       const matrix = new THREE.Matrix4();
       matrix.setPosition(block.x, block.y + .5, block.z);
