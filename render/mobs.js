@@ -1,50 +1,57 @@
 import * as THREE from "three";
 
-const MATERIALS = {
-  mossling: { body: "#5dba68", belly: "#b9e58e", eye: "#183526" },
-  emberbug: { body: "#e46b45", belly: "#ffd071", eye: "#331b2c" },
-  crystalpup: { body: "#8a77d5", belly: "#c9c1ff", eye: "#171333" },
-};
+function material(color, texture) {
+  return new THREE.MeshLambertMaterial({ color, map: texture || null });
+}
 
-function material(color) { return new THREE.MeshLambertMaterial({ color }); }
+function createTexture(textureData) {
+  if (!textureData) return null;
+  const canvas = document.createElement("canvas");
+  canvas.width = 16;
+  canvas.height = 16;
+  const context = canvas.getContext("2d");
+  textureData.map.forEach((row, y) => [...row].forEach((paletteIndex, x) => {
+    context.fillStyle = textureData.palette[parseInt(paletteIndex, 16)];
+    context.fillRect(x, y, 1, 1);
+  }));
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.magFilter = THREE.NearestFilter;
+  texture.minFilter = THREE.NearestFilter;
+  return texture;
+}
 
-function createMobMesh(type) {
-  const colors = MATERIALS[type];
+function createMobMesh(spec) {
+  const { body, head, leg, tail, colors } = spec;
   const group = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.SphereGeometry(.42, 10, 8), material(colors.body));
-  body.scale.set(1.2, .85, 1);
-  body.position.y = .48;
-  group.add(body);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(.27, 8, 6), material(colors.belly));
-  belly.scale.set(.8, .7, .25);
-  belly.position.set(0, .43, .35);
+  const bodyTexture = createTexture(spec.texture);
+  const bodyMesh = new THREE.Mesh(new THREE.BoxGeometry(body.width, body.height, body.length), material(colors.body, bodyTexture));
+  bodyMesh.position.y = leg.length + body.height / 2;
+  group.add(bodyMesh);
+
+  const belly = new THREE.Mesh(new THREE.BoxGeometry(body.width * .72, body.height * .6, .08), material(colors.belly));
+  belly.position.set(0, leg.length + body.height * .48, body.length / 2 + .04);
   group.add(belly);
-  [-.14, .14].forEach((x) => {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(.055, 6, 5), material(colors.eye));
-    eye.position.set(x, .63, .37);
+
+  const headMesh = new THREE.Mesh(new THREE.BoxGeometry(head.width, head.height, head.length), material(colors.body, bodyTexture));
+  headMesh.position.set(0, leg.length + body.height * .72, body.length / 2 + head.length / 2);
+  group.add(headMesh);
+
+  [-head.width * .25, head.width * .25].forEach((x) => {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(Math.min(.07, head.height * .16), 6, 5), material(colors.eye));
+    eye.position.set(x, headMesh.position.y + head.height * .12, headMesh.position.z + head.length / 2 + .02);
     group.add(eye);
   });
-  if (type === "mossling") {
-    [-.2, 0, .2].forEach((x, index) => {
-      const sprout = new THREE.Mesh(new THREE.ConeGeometry(.08, .3 + index * .04, 5), material("#347f4a"));
-      sprout.position.set(x, .95, 0);
-      sprout.rotation.z = (index - 1) * .35;
-      group.add(sprout);
-    });
-  } else if (type === "emberbug") {
-    [-.28, .28].forEach((x) => {
-      const wing = new THREE.Mesh(new THREE.SphereGeometry(.2, 8, 6), material("#ffb3a0"));
-      wing.scale.set(.8, .35, .2);
-      wing.position.set(x, .6, 0);
-      group.add(wing);
-    });
-  } else {
-    [-.2, .2].forEach((x) => {
-      const ear = new THREE.Mesh(new THREE.ConeGeometry(.1, .28, 4), material(colors.body));
-      ear.position.set(x, .93, .02);
-      group.add(ear);
-    });
-  }
+
+  [-1, 1].forEach((xSide) => [-1, 1].forEach((zSide) => {
+    const legMesh = new THREE.Mesh(new THREE.BoxGeometry(leg.width, leg.length, leg.width), material(colors.accent || colors.body));
+    legMesh.position.set(xSide * body.width * .32, leg.length / 2, zSide * body.length * .3);
+    group.add(legMesh);
+  }));
+
+  const tailMesh = new THREE.Mesh(new THREE.ConeGeometry(tail.width, tail.length, 6), material(colors.accent || colors.body));
+  tailMesh.rotation.x = -Math.PI / 2;
+  tailMesh.position.set(0, leg.length + body.height * .72, -(body.length / 2 + tail.length / 2));
+  group.add(tailMesh);
   return group;
 }
 
@@ -56,7 +63,7 @@ export function createMobRenderer({ mobWorld }) {
     while (group.children.length) group.remove(group.children[0]);
     meshes.length = 0;
     mobWorld.mobs.forEach((mob) => {
-      const mesh = createMobMesh(mob.type);
+      const mesh = createMobMesh(mob.spec);
       mesh.position.set(mob.x, mob.y, mob.z);
       group.add(mesh);
       meshes.push(mesh);

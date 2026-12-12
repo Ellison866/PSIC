@@ -59,6 +59,20 @@ function validateTextures(textures, blockSet) {
   return safe;
 }
 
+function validateMobs(mobs) {
+  if (mobs === undefined) return undefined;
+  if (!Array.isArray(mobs) || mobs.length < 1 || mobs.length > 4) throw new Error("OpenAI returned an invalid mob list.");
+  const numberInRange = (value, minimum, maximum) => typeof value === "number" && Number.isFinite(value) && value >= minimum && value <= maximum;
+  const color = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+  return mobs.map((mob, index) => {
+    if (!mob || typeof mob !== "object" || !/^[a-z][a-z0-9-]{1,23}$/i.test(mob.id || "") || typeof mob.name !== "string" || mob.name.length < 1 || mob.name.length > 24) throw new Error(`OpenAI returned invalid mob ${index + 1}.`);
+    if (!mob.body || !numberInRange(mob.body.length, .5, 2) || !numberInRange(mob.body.width, .3, 1.2) || !numberInRange(mob.body.height, .3, 1.2) || !mob.head || !numberInRange(mob.head.length, .2, 1) || !numberInRange(mob.head.width, .2, .9) || !numberInRange(mob.head.height, .2, .9) || !mob.leg || !numberInRange(mob.leg.length, .2, 1.2) || !numberInRange(mob.leg.width, .06, .35) || !mob.tail || !numberInRange(mob.tail.length, .1, .9) || !numberInRange(mob.tail.width, .03, .25) || !numberInRange(mob.speed, .1, 1.2)) throw new Error(`OpenAI returned invalid dimensions for mob ${index + 1}.`);
+    if (!mob.colors || !color(mob.colors.body) || !color(mob.colors.belly) || !color(mob.colors.eye) || !color(mob.colors.accent)) throw new Error(`OpenAI returned invalid colors for mob ${index + 1}.`);
+    const texture = mob.texture ? validateTextures({ body: mob.texture }, ["body"]).body : undefined;
+    return { id: mob.id.toLowerCase(), name: mob.name, body: mob.body, head: mob.head, leg: mob.leg, tail: mob.tail, speed: mob.speed, colors: mob.colors, ...(texture ? { texture } : {}) };
+  });
+}
+
 async function createQuest(subject) {
   const model = modelFromNotes();
   const brief = fs.readFileSync(path.join(ROOT, "BRIEF.md"), "utf8");
@@ -70,7 +84,7 @@ async function createQuest(subject) {
       model,
       response_format: { type: "json_object" },
       messages: [
-        { role: "system", content: `${brief}\n\nReturn only JSON with a mod object containing: worldName (short friendly title), theme (one of meadow, ocean, space, desert, forest), blockSet (an array using only grass, dirt, stone, water, wood, leaf, apple, coral, crystal, cactus), generationRules (an object with structure set to classic, apple-grove, coral-reef, crystal-field, or cactus-garden and density set to low, medium, or high), textures (an object keyed by any blockSet item; each value has palette with 1 to 16 six-digit hex colors and map with exactly 16 strings of exactly 16 hexadecimal palette indexes; make textures visually match the subject, such as apple skin and highlights for an apple topic), lesson (one or two short age-appropriate sentences), quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). For an apple topic, use apple-grove and include apple and leaf. The topic itself becomes the world theme. Double-check the answer. Be kind and concise. Never return code.` },
+        { role: "system", content: `${brief}\n\nReturn only JSON with a mod object containing: worldName (short friendly title), theme (one of meadow, ocean, space, desert, forest), blockSet (an array using only grass, dirt, stone, water, wood, leaf, apple, coral, crystal, cactus), generationRules (an object with structure set to classic, apple-grove, coral-reef, crystal-field, or cactus-garden and density set to low, medium, or high), textures (an object keyed by any blockSet item; each value has palette with 1 to 16 six-digit hex colors and map with exactly 16 strings of exactly 16 hexadecimal palette indexes), mobs (one to four quadrupeds, each with id, name, body length/width/height, head length/width/height, leg length/width, tail length/width, speed from 0.1 to 1.2, colors for body/belly/eye/accent, and an optional 16x16 texture with palette/map in the same format), lesson (one or two short age-appropriate sentences), quest (short title), question (one age-appropriate question), choices (exactly 3 short strings), answerIndex (0, 1, or 2). For an apple topic, use apple-grove and include apple and leaf. The topic itself becomes the world theme. Double-check the answer. Be kind and concise. Never return code.` },
         { role: "user", content: `Make one learning quest about: ${subject}` }
       ]
     })
@@ -84,7 +98,7 @@ async function createQuest(subject) {
   const mod = quest.mod || quest;
   if (!mod.worldName || !ALLOWED_THEMES.has(mod.theme) || !Array.isArray(mod.blockSet) || !mod.blockSet.length || mod.blockSet.some((block) => !ALLOWED_BLOCKS.has(block)) || !mod.generationRules || !ALLOWED_GENERATORS.has(mod.generationRules.structure) || !["low", "medium", "high"].includes(mod.generationRules.density) || !mod.lesson || !mod.quest || !mod.question || !Array.isArray(mod.choices) || mod.choices.length !== 3 || !Number.isInteger(mod.answerIndex) || mod.answerIndex < 0 || mod.answerIndex > 2) throw new Error("OpenAI returned an incomplete safe topic mod.");
   const terrainSeed = [...subject].reduce((seed, character) => ((seed * 31) + character.charCodeAt(0)) >>> 0, 17);
-  return { ...mod, textures: validateTextures(mod.textures, mod.blockSet), terrainSeed };
+  return { ...mod, textures: validateTextures(mod.textures, mod.blockSet), mobs: validateMobs(mod.mobs), terrainSeed };
 }
 
 function serveFile(request, response, pathname) {

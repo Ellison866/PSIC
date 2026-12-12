@@ -1,6 +1,10 @@
-const MOB_TYPES = ["mossling", "emberbug", "crystalpup"];
+export const DEFAULT_MOBS = [
+  { id: "mossling", name: "Mossling", body: { length: .95, width: .62, height: .55 }, head: { length: .42, width: .48, height: .42 }, leg: { length: .42, width: .14 }, tail: { length: .3, width: .1 }, speed: .45, colors: { body: "#5dba68", belly: "#b9e58e", eye: "#183526", accent: "#347f4a" } },
+  { id: "emberbug", name: "Emberbug", body: { length: .8, width: .58, height: .48 }, head: { length: .38, width: .42, height: .38 }, leg: { length: .34, width: .12 }, tail: { length: .38, width: .09 }, speed: .55, colors: { body: "#e46b45", belly: "#ffd071", eye: "#331b2c", accent: "#ffb3a0" } },
+  { id: "crystalpup", name: "Crystalpup", body: { length: 1.05, width: .66, height: .62 }, head: { length: .48, width: .5, height: .48 }, leg: { length: .5, width: .15 }, tail: { length: .42, width: .11 }, speed: .4, colors: { body: "#8a77d5", belly: "#c9c1ff", eye: "#171333", accent: "#b8adff" } },
+];
 
-export function createMobWorld({ voxels, config }) {
+export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }) {
   const mobs = [];
 
   function surfaceAt(x, z) {
@@ -21,12 +25,18 @@ export function createMobWorld({ voxels, config }) {
 
   function reset() {
     mobs.length = 0;
+    const specs = getSpecs().length ? getSpecs() : DEFAULT_MOBS;
     const candidates = [[3, 4], [7, 8], [12, 5], [15, 12], [5, 14], [13, 15]];
     candidates.forEach(([x, z], index) => {
       const y = surfaceAt(x, z);
-      if (y !== null && mobs.length < 4) mobs.push({ type: MOB_TYPES[index % MOB_TYPES.length], x: x + .5, y, z: z + .5, angle: index * 1.7, speed: .45 + (index % 3) * .1, turnTimer: 1 + index * .7, bob: index * 2.1 });
+      if (y !== null && mobs.length < 4) {
+        const spec = specs[index % specs.length];
+        mobs.push({ spec, x: x + .5, y, z: z + .5, angle: index * 1.7, speed: spec.speed, turnTimer: 1 + index * .7, bob: index * 2.1 });
+      }
     });
   }
+
+  function setSpecs() { reset(); }
 
   function refresh() {
     mobs.forEach((mob) => {
@@ -62,5 +72,5 @@ export function createMobWorld({ voxels, config }) {
   }
 
   reset();
-  return { mobs, reset, refresh, update };
+  return { mobs, reset, setSpecs, refresh, update };
 }

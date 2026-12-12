@@ -4,7 +4,7 @@ import { createScene, resizeScene } from "./render/scene.js";
 import { createMobRenderer } from "./render/mobs.js";
 import { createPlayerController } from "./player/controller.js";
 import { createLessonController } from "./learning/lesson-ui.js";
-import { createMobWorld } from "./world/mobs.js";
+import { DEFAULT_MOBS, createMobWorld } from "./world/mobs.js";
 
 const CONFIG = {
   WORLD_X: 18, WORLD_Z: 18, MAX_HEIGHT: 5, SEED: 20261120,
@@ -13,10 +13,10 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0 };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: DEFAULT_MOBS, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0 };
 const canvas = document.getElementById("terrain-canvas");
 let player;
-const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG });
+const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG, getSpecs: () => state.mobSpecs });
 const mobRenderer = createMobRenderer({ mobWorld });
 
 const CHARACTERS = {
@@ -82,9 +82,12 @@ function rebuildWorld() {
 
 function applyTopicMod(mod) {
   state.mod = mod;
+  state.mobSpecs = mod.mobs?.length ? mod.mobs : DEFAULT_MOBS;
   CONFIG.SEED = mod.terrainSeed;
   Object.assign(BLOCK_COLORS, activeTheme().blocks);
   rebuildWorld();
+  mobWorld.setSpecs();
+  mobRenderer.attach(state.scene);
   player.applyCameraLook();
   document.getElementById("world-title").textContent = mod.worldName;
   document.getElementById("world-seed").textContent = `${mod.worldName.toUpperCase()} · GOLD BLOCK ACTIVE · ${mod.generationRules.structure.toUpperCase()}`;
