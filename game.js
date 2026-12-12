@@ -1,8 +1,10 @@
 import * as THREE from "three";
 import { BLOCK_COLORS, WORLD_THEMES, generateTerrain } from "./world/terrain.js";
 import { createScene, resizeScene } from "./render/scene.js";
+import { createMobRenderer } from "./render/mobs.js";
 import { createPlayerController } from "./player/controller.js";
 import { createLessonController } from "./learning/lesson-ui.js";
+import { createMobWorld } from "./world/mobs.js";
 
 const CONFIG = {
   WORLD_X: 18, WORLD_Z: 18, MAX_HEIGHT: 5, SEED: 20261120,
@@ -14,6 +16,8 @@ const CONFIG = {
 const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0 };
 const canvas = document.getElementById("terrain-canvas");
 let player;
+const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG });
+const mobRenderer = createMobRenderer({ mobWorld });
 
 const CHARACTERS = {
   terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
@@ -71,6 +75,8 @@ function rebuildWorld() {
   state.mined.forEach((location) => state.voxels.delete(location));
   placeGoldenBlock();
   state.scene = createScene({ voxels: state.voxels, blockColors: BLOCK_COLORS, theme: activeTheme(), textures: state.mod?.textures });
+  mobWorld.refresh();
+  mobRenderer.attach(state.scene);
   resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene });
 }
 
@@ -101,6 +107,8 @@ function animate(time) {
   const delta = Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
   player.update(delta);
+  mobWorld.update(delta, state.camera.position);
+  mobRenderer.update(time);
   state.renderer.render(state.scene, state.camera);
   requestAnimationFrame(animate);
 }
