@@ -63,13 +63,22 @@ function validateMobs(mobs) {
   if (mobs === undefined) return undefined;
   if (!Array.isArray(mobs) || mobs.length < 1 || mobs.length > 4) throw new Error("OpenAI returned an invalid mob list.");
   const numberInRange = (value, minimum, maximum) => typeof value === "number" && Number.isFinite(value) && value >= minimum && value <= maximum;
-  const color = (value) => typeof value === "string" && /^#[0-9a-f]{6}$/i.test(value);
+  const namedColors = { black: "#171717", white: "#f4f0df", gray: "#808080", grey: "#808080", red: "#d94b4b", orange: "#e8893c", yellow: "#e8c547", green: "#4f9d5d", blue: "#4b83c4", purple: "#8a6bc4", brown: "#8b5e3c", pink: "#d982a8" };
+  const normalizeColor = (value) => {
+    if (typeof value !== "string") return null;
+    const cleaned = value.trim().toLowerCase();
+    if (namedColors[cleaned]) return namedColors[cleaned];
+    const hex = cleaned.startsWith("#") ? cleaned : `#${cleaned}`;
+    if (/^#[0-9a-f]{3}$/i.test(hex)) return `#${[...hex.slice(1)].map((digit) => digit + digit).join("")}`;
+    return /^#[0-9a-f]{6}$/i.test(hex) ? hex : null;
+  };
   return mobs.map((mob, index) => {
     if (!mob || typeof mob !== "object" || !/^[a-z][a-z0-9-]{1,23}$/i.test(mob.id || "") || typeof mob.name !== "string" || mob.name.length < 1 || mob.name.length > 24) throw new Error(`OpenAI returned invalid mob ${index + 1}.`);
     if (!mob.body || !numberInRange(mob.body.length, .5, 2) || !numberInRange(mob.body.width, .3, 1.2) || !numberInRange(mob.body.height, .3, 1.2) || !mob.head || !numberInRange(mob.head.length, .2, 1) || !numberInRange(mob.head.width, .2, .9) || !numberInRange(mob.head.height, .2, .9) || !mob.leg || !numberInRange(mob.leg.length, .2, 1.2) || !numberInRange(mob.leg.width, .06, .35) || !mob.tail || !numberInRange(mob.tail.length, .1, .9) || !numberInRange(mob.tail.width, .03, .25) || !numberInRange(mob.speed, .1, 1.2)) throw new Error(`OpenAI returned invalid dimensions for mob ${index + 1}.`);
-    if (!mob.colors || !color(mob.colors.body) || !color(mob.colors.belly) || !color(mob.colors.eye) || !color(mob.colors.accent)) throw new Error(`OpenAI returned invalid colors for mob ${index + 1}.`);
+    const colors = { body: normalizeColor(mob.colors?.body), belly: normalizeColor(mob.colors?.belly), eye: normalizeColor(mob.colors?.eye), accent: normalizeColor(mob.colors?.accent) };
+    if (!colors.body || !colors.belly || !colors.eye || !colors.accent) throw new Error(`OpenAI returned invalid colors for mob ${index + 1}.`);
     const texture = mob.texture ? validateTextures({ body: mob.texture }, ["body"]).body : undefined;
-    return { id: mob.id.toLowerCase(), name: mob.name, body: mob.body, head: mob.head, leg: mob.leg, tail: mob.tail, speed: mob.speed, colors: mob.colors, ...(texture ? { texture } : {}) };
+    return { id: mob.id.toLowerCase(), name: mob.name, body: mob.body, head: mob.head, leg: mob.leg, tail: mob.tail, speed: mob.speed, colors, ...(texture ? { texture } : {}) };
   });
 }
 
