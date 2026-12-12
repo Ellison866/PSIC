@@ -95,10 +95,12 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     canvas.setPointerCapture(event.pointerId);
   }
   function onPointerMove(event) {
-    if (!isUnlocked() || !input.dragging || !input.lastPointer) return;
-    const deltaX = event.clientX - input.lastPointer.x;
-    const deltaY = event.clientY - input.lastPointer.y;
-    input.lastPointer = { x: event.clientX, y: event.clientY };
+    if (!isUnlocked()) return;
+    const locked = document.pointerLockElement === canvas;
+    if (!locked && (!input.dragging || !input.lastPointer)) return;
+    const deltaX = locked ? event.movementX : event.clientX - input.lastPointer.x;
+    const deltaY = locked ? event.movementY : event.clientY - input.lastPointer.y;
+    if (!locked) input.lastPointer = { x: event.clientX, y: event.clientY };
     input.yaw -= deltaX * config.LOOK_SENSITIVITY;
     input.pitch = Math.max(-config.MAX_PITCH, Math.min(config.MAX_PITCH, input.pitch - deltaY * config.LOOK_SENSITIVITY));
     applyCameraLook();
@@ -111,6 +113,7 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
   }
   function onCanvasTap(event) {
     if (!isUnlocked() || !getScene) return;
+    if (document.pointerLockElement !== canvas && canvas.requestPointerLock) canvas.requestPointerLock();
     const bounds = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
