@@ -11,7 +11,7 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, goldenRound: 0, goldenCount: 0, goldenTarget: null };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0 };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 
@@ -58,8 +58,17 @@ function collectGoldenBlock() {
   document.getElementById("world-seed").textContent = `GOLD BLOCKS: ${state.goldenCount} · FIND THE NEXT ONE`;
 }
 
+function mineBlock(location) {
+  if (!state.voxels.has(location)) return;
+  state.mined.add(location);
+  state.minedCount += 1;
+  rebuildWorld();
+  document.getElementById("world-seed").textContent = `MINED BLOCKS: ${state.minedCount} · GOLD BLOCK ACTIVE`;
+}
+
 function rebuildWorld() {
   generateTerrain({ voxels: state.voxels, config: CONFIG, mod: state.mod });
+  state.mined.forEach((location) => state.voxels.delete(location));
   placeGoldenBlock();
   state.scene = createScene({ voxels: state.voxels, blockColors: BLOCK_COLORS, theme: activeTheme(), textures: state.mod?.textures });
   resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene });
@@ -81,7 +90,7 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, onGoldenBlockHit: collectGoldenBlock });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock });
 createLessonController({ state, onUnlock: applyTopicMod });
 document.getElementById("world-seed").textContent = `GOLD BLOCK: FIND THE GLOWING BLOCK · SEED ${CONFIG.SEED}`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));

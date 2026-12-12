@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, onGoldenBlockHit }) {
+export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, onGoldenBlockHit, onBlockMined }) {
   const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, jumpQueued: false, onGround: false, dragging: false, lastPointer: null };
   const radius = config.PLAYER_RADIUS;
   const raycaster = new THREE.Raycaster();
@@ -110,13 +110,19 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     if (event && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
   }
   function onCanvasTap(event) {
-    if (!isUnlocked() || !getScene || !onGoldenBlockHit) return;
+    if (!isUnlocked() || !getScene) return;
     const bounds = canvas.getBoundingClientRect();
     pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType === "gold");
-    if (hit) onGoldenBlockHit();
+    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType);
+    if (!hit) return;
+    if (hit.object.userData.blockType === "gold") {
+      if (onGoldenBlockHit) onGoldenBlockHit();
+      return;
+    }
+    const location = hit.object.userData.blockLocations?.[hit.instanceId];
+    if (location && onBlockMined) onBlockMined(location, hit.object.userData.blockType);
   }
   document.addEventListener("keydown", onKeyDown);
   document.addEventListener("keyup", onKeyUp);

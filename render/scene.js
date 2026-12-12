@@ -84,6 +84,7 @@ export function createScene({ voxels, blockColors, theme, textures = {} }) {
     const material = new THREE.MeshLambertMaterial({ map: createBlockTexture(type, blockColors, textures) });
     const mesh = new THREE.InstancedMesh(geometry, material, blocks.length);
     mesh.userData.blockType = type;
+    mesh.userData.blockLocations = blocks.map((block) => `${block.x},${block.y},${block.z}`);
     blocks.forEach((block, index) => {
       const matrix = new THREE.Matrix4();
       matrix.setPosition(block.x, block.y + .5, block.z);
