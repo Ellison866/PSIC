@@ -64,6 +64,8 @@ export function createMobRenderer({ mobWorld }) {
     meshes.length = 0;
     mobWorld.mobs.forEach((mob) => {
       const mesh = createMobMesh(mob.spec);
+      mesh.userData.mobIndex = index;
+      mesh.traverse((part) => { part.userData.mobIndex = index; });
       mesh.position.set(mob.x, mob.y, mob.z);
       group.add(mesh);
       meshes.push(mesh);
@@ -77,6 +79,7 @@ export function createMobRenderer({ mobWorld }) {
       if (!mesh) return;
       mesh.position.set(mob.x, mob.y + Math.sin(mob.bob) * .035, mob.z);
       mesh.rotation.y = mob.angle;
+      mesh.scale.setScalar(mob.attackPulse > 0 ? 1.08 : mob.hitPulse > 0 ? .92 : 1);
     });
     group.visible = true;
     return time;

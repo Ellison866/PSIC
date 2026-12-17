@@ -31,7 +31,7 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
       const y = surfaceAt(x, z);
       if (y !== null && mobs.length < 4) {
         const spec = specs[index % specs.length];
-        mobs.push({ spec, x: x + .5, y, z: z + .5, angle: index * 1.7, speed: spec.speed, turnTimer: 1 + index * .7, bob: index * 2.1 });
+        mobs.push({ spec, x: x + .5, y, z: z + .5, angle: index * 1.7, speed: spec.speed, turnTimer: 1 + index * .7, bob: index * 2.1, health: 2, attackCooldown: 0 });
       }
     });
   }
@@ -49,17 +49,27 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
     if (!mobs.length) reset();
   }
 
-  function update(delta, playerPosition) {
+  function update(delta, playerPosition, onPlayerHit) {
     mobs.forEach((mob) => {
+      mob.attackCooldown = Math.max(0, mob.attackCooldown - delta);
       mob.turnTimer -= delta;
-      if (mob.turnTimer <= 0) {
+      const distanceToPlayer = playerPosition ? Math.hypot(playerPosition.x - mob.x, playerPosition.z - mob.z) : Infinity;
+      const hunting = distanceToPlayer < 6;
+      if (hunting) {
+        mob.angle = Math.atan2(playerPosition.x - mob.x, playerPosition.z - mob.z);
+      } else if (mob.turnTimer <= 0) {
         mob.angle += (Math.random() - .5) * 1.5;
         mob.turnTimer = 1.5 + Math.random() * 2.5;
       }
       const nextX = mob.x + Math.sin(mob.angle) * mob.speed * delta;
       const nextZ = mob.z + Math.cos(mob.angle) * mob.speed * delta;
       const nextY = canStandAt(nextX, nextZ, mob.y);
-      const nearPlayer = playerPosition && Math.hypot(nextX - playerPosition.x, nextZ - playerPosition.z) < 1.5;
+      const nearPlayer = playerPosition && Math.hypot(nextX - playerPosition.x, nextZ - playerPosition.z) < 1.25;
+      if (nearPlayer && mob.attackCooldown <= 0) {
+        mob.attackCooldown = 1.2;
+        mob.attackPulse = .22;
+        if (onPlayerHit) onPlayerHit(mob.spec);
+      }
       if (nextX < 1 || nextX > config.WORLD_X - 1 || nextZ < 1 || nextZ > config.WORLD_Z - 1 || nextY === null || nearPlayer) {
         mob.angle += Math.PI * (.7 + Math.random() * .6);
       } else {
@@ -68,9 +78,21 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
         mob.y = nextY;
       }
       mob.bob += delta * 5;
+      mob.attackPulse = Math.max(0, (mob.attackPulse || 0) - delta);
+      mob.hitPulse = Math.max(0, (mob.hitPulse || 0) - delta);
     });
   }
 
+  function damage(index, amount = 1) {
+    const mob = mobs[index];
+    if (!mob) return false;
+    mob.health -= amount;
+    mob.hitPulse = .2;
+    if (mob.health > 0) return false;
+    mobs.splice(index, 1);
+    return true;
+  }
+
   reset();
-  return { mobs, reset, setSpecs, refresh, update };
+  return { mobs, reset, setSpecs, refresh, update, damage };
 }

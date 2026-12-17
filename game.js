@@ -13,7 +13,7 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: DEFAULT_MOBS, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0 };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: DEFAULT_MOBS, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5 };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG, getSpecs: () => state.mobSpecs });
@@ -70,6 +70,29 @@ function mineBlock(location) {
   document.getElementById("world-seed").textContent = `MINED BLOCKS: ${state.minedCount} · GOLD BLOCK ACTIVE`;
 }
 
+function animalHitPlayer(spec) {
+  state.playerHealth = Math.max(0, state.playerHealth - 1);
+  document.getElementById("world-seed").textContent = state.playerHealth > 0
+    ? `HEALTH: ${state.playerHealth}/${state.maxHealth} · ${spec.name.toUpperCase()} ATTACKED`
+    : "HEALTH: 0/5 · YOU FAINTED — PRESS SPACE TO KEEP GOING";
+  if (state.playerHealth === 0) {
+    state.playerHealth = state.maxHealth;
+    state.camera.position.set(CONFIG.CAMERA.x, CONFIG.CAMERA.y, CONFIG.CAMERA.z);
+    player?.applyCameraLook();
+    document.getElementById("world-seed").textContent = `HEALTH: ${state.maxHealth}/${state.maxHealth} · YOU FAINTED AND RESPAWNED`;
+  }
+}
+
+function hitAnimal(index) {
+  const defeated = mobWorld.damage(index);
+  if (defeated) {
+    mobRenderer.attach(state.scene);
+    document.getElementById("world-seed").textContent = "ANIMAL DEFEATED · WATCH FOR ANOTHER ONE";
+  } else {
+    document.getElementById("world-seed").textContent = "ANIMAL HIT · HIT IT AGAIN";
+  }
+}
+
 function rebuildWorld() {
   generateTerrain({ voxels: state.voxels, config: CONFIG, mod: state.mod });
   state.mined.forEach((location) => state.voxels.delete(location));
@@ -99,7 +122,7 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal });
 createLessonController({ state, onUnlock: applyTopicMod });
 document.getElementById("world-seed").textContent = `GOLD BLOCK: FIND THE GLOWING BLOCK · SEED ${CONFIG.SEED}`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
@@ -110,7 +133,7 @@ function animate(time) {
   const delta = Math.min(.05, (time - previousTime) / 1000);
   previousTime = time;
   player.update(delta);
-  mobWorld.update(delta, state.camera.position);
+  mobWorld.update(delta, state.gameUnlocked ? state.camera.position : null, animalHitPlayer);
   mobRenderer.update(time);
   state.renderer.render(state.scene, state.camera);
   requestAnimationFrame(animate);
