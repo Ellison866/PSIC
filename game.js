@@ -13,11 +13,11 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: DEFAULT_MOBS, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5 };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: DEFAULT_MOBS, goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5, inventory: { wood: 0, spark: 0 }, campfire: null };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG, getSpecs: () => state.mobSpecs });
-const mobRenderer = createMobRenderer({ mobWorld });
+const mobRenderer = createMobRenderer({ mobWorld, getCampfire: () => state.campfire });
 
 const CHARACTERS = {
   terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
@@ -58,16 +58,35 @@ function placeGoldenBlock() {
 function collectGoldenBlock() {
   state.goldenCount += 1;
   state.goldenRound += 1;
+  state.inventory.spark += 1;
   rebuildWorld();
-  document.getElementById("world-seed").textContent = `GOLD BLOCKS: ${state.goldenCount} · FIND THE NEXT ONE`;
+  document.getElementById("world-seed").textContent = `SPARKS: ${state.inventory.spark} · GOLD BLOCKS: ${state.goldenCount}`;
 }
 
-function mineBlock(location) {
+function mineBlock(location, type) {
   if (!state.voxels.has(location)) return;
   state.mined.add(location);
   state.minedCount += 1;
   rebuildWorld();
-  document.getElementById("world-seed").textContent = `MINED BLOCKS: ${state.minedCount} · GOLD BLOCK ACTIVE`;
+  if (type === "wood") state.inventory.wood += 1;
+  document.getElementById("world-seed").textContent = `WOOD: ${state.inventory.wood}/3 · SPARK: ${state.inventory.spark}/1`;
+}
+
+function craftCampfire() {
+  if (!state.gameUnlocked) return;
+  if (state.campfire) {
+    document.getElementById("world-seed").textContent = "CAMPFIRE IS ALREADY BUILT";
+    return;
+  }
+  if (state.inventory.wood < 3 || state.inventory.spark < 1) {
+    document.getElementById("world-seed").textContent = `CAMPFIRE NEEDS 3 WOOD + 1 SPARK · HAVE ${state.inventory.wood} WOOD + ${state.inventory.spark} SPARK`;
+    return;
+  }
+  state.inventory.wood -= 3;
+  state.inventory.spark -= 1;
+  state.campfire = { x: state.camera.position.x, y: state.camera.position.y - CONFIG.PLAYER_EYE_HEIGHT, z: state.camera.position.z };
+  mobRenderer.attach(state.scene);
+  document.getElementById("world-seed").textContent = "CAMPFIRE BUILT · BRING FOOD CLOSE TO COOK IT";
 }
 
 function animalHitPlayer(spec) {
@@ -96,6 +115,10 @@ function hitAnimal(index) {
 function eatFood(index) {
   const food = mobWorld.foodDrops[index];
   if (food && !food.cooked) {
+    if (!state.campfire || Math.hypot(food.x - state.campfire.x, food.z - state.campfire.z) > 2.5) {
+      document.getElementById("world-seed").textContent = "FOOD IS RAW · BUILD A CAMPFIRE NEAR IT WITH C";
+      return;
+    }
     mobWorld.cookFood(index);
     mobRenderer.attach(state.scene);
     document.getElementById("world-seed").textContent = "FOOD COOKED · CLICK IT AGAIN TO EAT";
@@ -142,8 +165,14 @@ rebuildWorld();
 
 player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood });
 createLessonController({ state, onUnlock: applyTopicMod });
-document.getElementById("world-seed").textContent = `GOLD BLOCK: FIND THE GLOWING BLOCK · SEED ${CONFIG.SEED}`;
+document.getElementById("world-seed").textContent = `WOOD: 0/3 · SPARK: 0/1 · PRESS C TO CRAFT A CAMPFIRE`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
+document.addEventListener("keydown", (event) => {
+  if (event.key.toLowerCase() === "c" && !["INPUT", "TEXTAREA", "SELECT"].includes(event.target.tagName)) {
+    event.preventDefault();
+    craftCampfire();
+  }
+});
 window.addEventListener("resize", () => resizeScene({ canvas, camera: state.camera, renderer: state.renderer, scene: state.scene }));
 
 let previousTime = performance.now();
