@@ -165,6 +165,9 @@ rebuildWorld();
 
 player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood });
 createLessonController({ state, onUnlock: applyTopicMod });
+document.getElementById("learning-form").addEventListener("submit", () => {
+  document.getElementById("subject-input").value = "";
+});
 document.getElementById("world-seed").textContent = `WOOD: 0/3 · SPARK: 0/1 · PRESS C TO CRAFT A CAMPFIRE`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
 document.addEventListener("keydown", (event) => {
