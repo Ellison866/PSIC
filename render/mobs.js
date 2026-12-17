@@ -75,7 +75,7 @@ export function createMobRenderer({ mobWorld }) {
       meshes.push(mesh);
     });
     mobWorld.foodDrops.forEach((food, index) => {
-      const mesh = new THREE.Mesh(new THREE.BoxGeometry(.34, .18, .28), material("#d66b43"));
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(.34, .18, .28), material(food.cooked ? "#8b4b2d" : "#d66b43"));
       mesh.userData.foodIndex = index;
       mesh.position.set(food.x, food.y, food.z);
       foodGroup.add(mesh);

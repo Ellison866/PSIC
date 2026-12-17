@@ -94,6 +94,13 @@ function hitAnimal(index) {
 }
 
 function eatFood(index) {
+  const food = mobWorld.foodDrops[index];
+  if (food && !food.cooked) {
+    mobWorld.cookFood(index);
+    mobRenderer.attach(state.scene);
+    document.getElementById("world-seed").textContent = "FOOD COOKED · CLICK IT AGAIN TO EAT";
+    return;
+  }
   if (state.playerHealth >= state.maxHealth) {
     document.getElementById("world-seed").textContent = `HEALTH: ${state.playerHealth}/${state.maxHealth} · HEALTH IS FULL`;
     return;

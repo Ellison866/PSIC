@@ -93,17 +93,24 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
     mob.hitPulse = .2;
     if (mob.health > 0) return false;
     mobs.splice(index, 1);
-    const food = { x: mob.x, y: mob.y + .35, z: mob.z, bob: 0 };
+    const food = { x: mob.x, y: mob.y + .35, z: mob.z, bob: 0, cooked: false };
     foodDrops.push(food);
     return food;
   }
 
+  function cookFood(index) {
+    const food = foodDrops[index];
+    if (!food || food.cooked) return false;
+    food.cooked = true;
+    return true;
+  }
+
   function eatFood(index) {
-    if (index < 0 || index >= foodDrops.length) return false;
+    if (index < 0 || index >= foodDrops.length || !foodDrops[index].cooked) return false;
     foodDrops.splice(index, 1);
     return true;
   }
 
   reset();
-  return { mobs, foodDrops, reset, setSpecs, refresh, update, damage, eatFood };
+  return { mobs, foodDrops, reset, setSpecs, refresh, update, damage, cookFood, eatFood };
 }
