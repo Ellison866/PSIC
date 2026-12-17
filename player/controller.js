@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, getMobs, onGoldenBlockHit, onBlockMined, onMobHit }) {
+export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, getMobs, getFoodDrops, onGoldenBlockHit, onBlockMined, onMobHit, onFoodHit }) {
   const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, jumpQueued: false, onGround: false, dragging: false, lastPointer: null };
   const radius = config.PLAYER_RADIUS;
   const raycaster = new THREE.Raycaster();
@@ -118,8 +118,12 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType || entry.object.userData.mobIndex !== undefined);
+    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType || entry.object.userData.mobIndex !== undefined || entry.object.userData.foodIndex !== undefined);
     if (!hit) return;
+    if (hit.object.userData.foodIndex !== undefined) {
+      if (onFoodHit && getFoodDrops) onFoodHit(hit.object.userData.foodIndex);
+      return;
+    }
     if (hit.object.userData.mobIndex !== undefined) {
       if (onMobHit && getMobs) onMobHit(hit.object.userData.mobIndex);
       return;

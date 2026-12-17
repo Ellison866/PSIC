@@ -57,11 +57,15 @@ function createMobMesh(spec) {
 
 export function createMobRenderer({ mobWorld }) {
   const group = new THREE.Group();
+  const foodGroup = new THREE.Group();
   const meshes = [];
+  const foodMeshes = [];
 
   function attach(scene) {
     while (group.children.length) group.remove(group.children[0]);
+    while (foodGroup.children.length) foodGroup.remove(foodGroup.children[0]);
     meshes.length = 0;
+    foodMeshes.length = 0;
     mobWorld.mobs.forEach((mob) => {
       const mesh = createMobMesh(mob.spec);
       mesh.userData.mobIndex = index;
@@ -70,7 +74,15 @@ export function createMobRenderer({ mobWorld }) {
       group.add(mesh);
       meshes.push(mesh);
     });
+    mobWorld.foodDrops.forEach((food, index) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(.34, .18, .28), material("#d66b43"));
+      mesh.userData.foodIndex = index;
+      mesh.position.set(food.x, food.y, food.z);
+      foodGroup.add(mesh);
+      foodMeshes.push(mesh);
+    });
     scene.add(group);
+    scene.add(foodGroup);
   }
 
   function update(time) {
@@ -80,6 +92,12 @@ export function createMobRenderer({ mobWorld }) {
       mesh.position.set(mob.x, mob.y + Math.sin(mob.bob) * .035, mob.z);
       mesh.rotation.y = mob.angle;
       mesh.scale.setScalar(mob.attackPulse > 0 ? 1.08 : mob.hitPulse > 0 ? .92 : 1);
+    });
+    mobWorld.foodDrops.forEach((food, index) => {
+      const mesh = foodMeshes[index];
+      if (!mesh) return;
+      mesh.position.set(food.x, food.y + Math.sin(food.bob) * .06, food.z);
+      mesh.rotation.y += .02;
     });
     group.visible = true;
     return time;

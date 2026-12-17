@@ -6,6 +6,7 @@ export const DEFAULT_MOBS = [
 
 export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }) {
   const mobs = [];
+  const foodDrops = [];
 
   function surfaceAt(x, z) {
     const columnX = Math.floor(x);
@@ -25,6 +26,7 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
 
   function reset() {
     mobs.length = 0;
+    foodDrops.length = 0;
     const specs = getSpecs().length ? getSpecs() : DEFAULT_MOBS;
     const candidates = [[3, 4], [7, 8], [12, 5], [15, 12], [5, 14], [13, 15]];
     candidates.forEach(([x, z], index) => {
@@ -81,6 +83,7 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
       mob.attackPulse = Math.max(0, (mob.attackPulse || 0) - delta);
       mob.hitPulse = Math.max(0, (mob.hitPulse || 0) - delta);
     });
+    foodDrops.forEach((food) => { food.bob += delta * 3; });
   }
 
   function damage(index, amount = 1) {
@@ -90,9 +93,17 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
     mob.hitPulse = .2;
     if (mob.health > 0) return false;
     mobs.splice(index, 1);
+    const food = { x: mob.x, y: mob.y + .35, z: mob.z, bob: 0 };
+    foodDrops.push(food);
+    return food;
+  }
+
+  function eatFood(index) {
+    if (index < 0 || index >= foodDrops.length) return false;
+    foodDrops.splice(index, 1);
     return true;
   }
 
   reset();
-  return { mobs, reset, setSpecs, refresh, update, damage };
+  return { mobs, foodDrops, reset, setSpecs, refresh, update, damage, eatFood };
 }

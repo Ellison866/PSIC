@@ -84,13 +84,24 @@ function animalHitPlayer(spec) {
 }
 
 function hitAnimal(index) {
-  const defeated = mobWorld.damage(index);
-  if (defeated) {
+  const food = mobWorld.damage(index);
+  if (food) {
     mobRenderer.attach(state.scene);
-    document.getElementById("world-seed").textContent = "ANIMAL DEFEATED · WATCH FOR ANOTHER ONE";
+    document.getElementById("world-seed").textContent = "ANIMAL DEFEATED · FOOD DROPPED";
   } else {
     document.getElementById("world-seed").textContent = "ANIMAL HIT · HIT IT AGAIN";
   }
+}
+
+function eatFood(index) {
+  if (state.playerHealth >= state.maxHealth) {
+    document.getElementById("world-seed").textContent = `HEALTH: ${state.playerHealth}/${state.maxHealth} · HEALTH IS FULL`;
+    return;
+  }
+  if (!mobWorld.eatFood(index)) return;
+  state.playerHealth = Math.min(state.maxHealth, state.playerHealth + 2);
+  mobRenderer.attach(state.scene);
+  document.getElementById("world-seed").textContent = `ATE FOOD · HEALTH: ${state.playerHealth}/${state.maxHealth}`;
 }
 
 function rebuildWorld() {
@@ -122,7 +133,7 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood });
 createLessonController({ state, onUnlock: applyTopicMod });
 document.getElementById("world-seed").textContent = `GOLD BLOCK: FIND THE GLOWING BLOCK · SEED ${CONFIG.SEED}`;
 document.getElementById("character-select").addEventListener("change", (event) => chooseCharacter(event.target.value));
