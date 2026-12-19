@@ -68,7 +68,7 @@ export function createMobRenderer({ mobWorld, getCampfire = () => null }) {
     while (campfireGroup.children.length) campfireGroup.remove(campfireGroup.children[0]);
     meshes.length = 0;
     foodMeshes.length = 0;
-    mobWorld.mobs.forEach((mob) => {
+    mobWorld.mobs.forEach((mob, index) => {
       const mesh = createMobMesh(mob.spec);
       mesh.userData.mobIndex = index;
       mesh.traverse((part) => { part.userData.mobIndex = index; });
