@@ -4,7 +4,7 @@ export const DEFAULT_MOBS = [
   { id: "crystalpup", name: "Crystalpup", body: { length: 1.05, width: .66, height: .62 }, head: { length: .48, width: .5, height: .48 }, leg: { length: .5, width: .15 }, tail: { length: .42, width: .11 }, speed: .4, colors: { body: "#8a77d5", belly: "#c9c1ff", eye: "#171333", accent: "#b8adff" } },
 ];
 
-export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }) {
+export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
   const mobs = [];
   const foodDrops = [];
 
@@ -27,7 +27,8 @@ export function createMobWorld({ voxels, config, getSpecs = () => DEFAULT_MOBS }
   function reset() {
     mobs.length = 0;
     foodDrops.length = 0;
-    const specs = getSpecs().length ? getSpecs() : DEFAULT_MOBS;
+    const specs = getSpecs();
+    if (!specs.length) return;
     const candidates = [[3, 4], [7, 8], [12, 5], [15, 12], [5, 14], [13, 15]];
     candidates.forEach(([x, z], index) => {
       const y = surfaceAt(x, z);
