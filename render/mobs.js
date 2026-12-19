@@ -55,7 +55,7 @@ function createMobMesh(spec) {
   return group;
 }
 
-export function createMobRenderer({ mobWorld, getCampfire = () => null }) {
+export function createMobRenderer({ mobWorld, getCampfires = () => [] }) {
   const group = new THREE.Group();
   const foodGroup = new THREE.Group();
   const campfireGroup = new THREE.Group();
@@ -83,10 +83,10 @@ export function createMobRenderer({ mobWorld, getCampfire = () => null }) {
       foodGroup.add(mesh);
       foodMeshes.push(mesh);
     });
-    const campfire = getCampfire();
-    if (campfire) {
+    getCampfires().forEach((campfire, index) => {
       [-1, 1].forEach((x) => {
         const log = new THREE.Mesh(new THREE.BoxGeometry(.85, .12, .12), material("#6f4228"));
+        log.userData.campfireIndex = index;
         log.position.set(campfire.x + x * .18, campfire.y + .08, campfire.z);
         log.rotation.y = x * .55;
         campfireGroup.add(log);
@@ -94,8 +94,9 @@ export function createMobRenderer({ mobWorld, getCampfire = () => null }) {
       const flame = new THREE.Mesh(new THREE.ConeGeometry(.18, .5, 6), material("#f5a623"));
       flame.position.set(campfire.x, campfire.y + .38, campfire.z);
       flame.userData.campfire = true;
+      flame.userData.campfireIndex = index;
       campfireGroup.add(flame);
-    }
+    });
     scene.add(group);
     scene.add(foodGroup);
     scene.add(campfireGroup);

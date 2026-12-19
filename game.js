@@ -13,11 +13,11 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: [], goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5, inventory: { wood: 0, spark: 0 }, campfire: null };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: [], goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5, inventory: { wood: 0, spark: 0 }, campfires: [] };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG, getSpecs: () => state.mobSpecs });
-const mobRenderer = createMobRenderer({ mobWorld, getCampfire: () => state.campfire });
+const mobRenderer = createMobRenderer({ mobWorld, getCampfires: () => state.campfires });
 
 const CHARACTERS = {
   terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
@@ -74,19 +74,24 @@ function mineBlock(location, type) {
 
 function craftCampfire() {
   if (!state.gameUnlocked) return;
-  if (state.campfire) {
-    document.getElementById("world-seed").textContent = "CAMPFIRE IS ALREADY BUILT";
-    return;
-  }
   if (state.inventory.wood < 3 || state.inventory.spark < 1) {
     document.getElementById("world-seed").textContent = `CAMPFIRE NEEDS 3 WOOD + 1 SPARK · HAVE ${state.inventory.wood} WOOD + ${state.inventory.spark} SPARK`;
     return;
   }
   state.inventory.wood -= 3;
   state.inventory.spark -= 1;
-  state.campfire = { x: state.camera.position.x, y: state.camera.position.y - CONFIG.PLAYER_EYE_HEIGHT, z: state.camera.position.z };
+  state.campfires.push({ x: state.camera.position.x, y: state.camera.position.y - CONFIG.PLAYER_EYE_HEIGHT, z: state.camera.position.z });
   mobRenderer.attach(state.scene);
-  document.getElementById("world-seed").textContent = "CAMPFIRE BUILT · BRING FOOD CLOSE TO COOK IT";
+  document.getElementById("world-seed").textContent = `CAMPFIRE ${state.campfires.length} BUILT · BRING FOOD CLOSE TO COOK IT`;
+}
+
+function digCampfire(index) {
+  if (!state.campfires[index]) return;
+  state.campfires.splice(index, 1);
+  state.inventory.wood += 3;
+  state.inventory.spark += 1;
+  mobRenderer.attach(state.scene);
+  document.getElementById("world-seed").textContent = `CAMPFIRE DUG UP · WOOD: ${state.inventory.wood} · SPARK: ${state.inventory.spark}`;
 }
 
 function animalHitPlayer(spec) {
@@ -115,7 +120,8 @@ function hitAnimal(index) {
 function eatFood(index) {
   const food = mobWorld.foodDrops[index];
   if (food && !food.cooked) {
-    if (!state.campfire || Math.hypot(food.x - state.campfire.x, food.z - state.campfire.z) > 2.5) {
+    const nearCampfire = state.campfires.some((campfire) => Math.hypot(food.x - campfire.x, food.z - campfire.z) <= 2.5);
+    if (!nearCampfire) {
       document.getElementById("world-seed").textContent = "FOOD IS RAW · BUILD A CAMPFIRE NEAR IT WITH C";
       return;
     }
@@ -163,7 +169,7 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood, onCampfireHit: digCampfire });
 createLessonController({ state, onUnlock: applyTopicMod });
 document.getElementById("learning-form").addEventListener("submit", () => {
   document.getElementById("subject-input").value = "";
