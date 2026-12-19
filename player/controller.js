@@ -1,6 +1,6 @@
 import * as THREE from "three";
 
-export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, getMobs, getFoodDrops, onGoldenBlockHit, onBlockMined, onMobHit, onFoodHit, onCampfireHit }) {
+export function createPlayerController({ camera, canvas, voxels, config, isUnlocked, getScene, getMobs, getFoodDrops, getWeapons, onGoldenBlockHit, onBlockMined, onMobHit, onFoodHit, onCampfireHit, onWeaponHit }) {
   const input = { keys: new Set(), yaw: 0, pitch: -.45, verticalSpeed: 0, jumpQueued: false, onGround: false, dragging: false, lastPointer: null };
   const radius = config.PLAYER_RADIUS;
   const raycaster = new THREE.Raycaster();
@@ -118,8 +118,12 @@ export function createPlayerController({ camera, canvas, voxels, config, isUnloc
     pointer.x = ((event.clientX - bounds.left) / bounds.width) * 2 - 1;
     pointer.y = -((event.clientY - bounds.top) / bounds.height) * 2 + 1;
     raycaster.setFromCamera(pointer, camera);
-    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType || entry.object.userData.mobIndex !== undefined || entry.object.userData.foodIndex !== undefined || entry.object.userData.campfireIndex !== undefined);
+    const hit = raycaster.intersectObjects(getScene().children, true).find((entry) => entry.object.userData.blockType || entry.object.userData.mobIndex !== undefined || entry.object.userData.foodIndex !== undefined || entry.object.userData.campfireIndex !== undefined || entry.object.userData.weaponIndex !== undefined);
     if (!hit) return;
+    if (hit.object.userData.weaponIndex !== undefined) {
+      if (onWeaponHit && getWeapons) onWeaponHit(hit.object.userData.weaponIndex);
+      return;
+    }
     if (hit.object.userData.campfireIndex !== undefined) {
       if (onCampfireHit) onCampfireHit(hit.object.userData.campfireIndex);
       return;

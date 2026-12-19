@@ -59,15 +59,19 @@ export function createMobRenderer({ mobWorld, getCampfires = () => [] }) {
   const group = new THREE.Group();
   const foodGroup = new THREE.Group();
   const campfireGroup = new THREE.Group();
+  const weaponGroup = new THREE.Group();
   const meshes = [];
   const foodMeshes = [];
+  const weaponMeshes = [];
 
   function attach(scene) {
     while (group.children.length) group.remove(group.children[0]);
     while (foodGroup.children.length) foodGroup.remove(foodGroup.children[0]);
     while (campfireGroup.children.length) campfireGroup.remove(campfireGroup.children[0]);
+    while (weaponGroup.children.length) weaponGroup.remove(weaponGroup.children[0]);
     meshes.length = 0;
     foodMeshes.length = 0;
+    weaponMeshes.length = 0;
     mobWorld.mobs.forEach((mob, index) => {
       const mesh = createMobMesh(mob.spec);
       mesh.userData.mobIndex = index;
@@ -82,6 +86,13 @@ export function createMobRenderer({ mobWorld, getCampfires = () => [] }) {
       mesh.position.set(food.x, food.y, food.z);
       foodGroup.add(mesh);
       foodMeshes.push(mesh);
+    });
+    mobWorld.weaponDrops.forEach((weapon, index) => {
+      const mesh = new THREE.Mesh(new THREE.BoxGeometry(.12, .72, .12), material(weapon.color));
+      mesh.userData.weaponIndex = index;
+      mesh.position.set(weapon.x, weapon.y, weapon.z);
+      weaponGroup.add(mesh);
+      weaponMeshes.push(mesh);
     });
     getCampfires().forEach((campfire, index) => {
       [-1, 1].forEach((x) => {
@@ -100,6 +111,7 @@ export function createMobRenderer({ mobWorld, getCampfires = () => [] }) {
     scene.add(group);
     scene.add(foodGroup);
     scene.add(campfireGroup);
+    scene.add(weaponGroup);
   }
 
   function update(time) {
@@ -115,6 +127,12 @@ export function createMobRenderer({ mobWorld, getCampfires = () => [] }) {
       if (!mesh) return;
       mesh.position.set(food.x, food.y + Math.sin(food.bob) * .06, food.z);
       mesh.rotation.y += .02;
+    });
+    mobWorld.weaponDrops.forEach((weapon, index) => {
+      const mesh = weaponMeshes[index];
+      if (!mesh) return;
+      mesh.position.set(weapon.x, weapon.y + Math.sin(weapon.bob) * .06, weapon.z);
+      mesh.rotation.y += .025;
     });
     group.visible = true;
     return time;

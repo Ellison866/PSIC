@@ -5,6 +5,7 @@ import { createMobRenderer } from "./render/mobs.js";
 import { createPlayerController } from "./player/controller.js";
 import { createLessonController } from "./learning/lesson-ui.js";
 import { createMobWorld } from "./world/mobs.js";
+import { createInventory } from "./inventory.js";
 
 const CONFIG = {
   WORLD_X: 18, WORLD_Z: 18, MAX_HEIGHT: 5, SEED: 20261120,
@@ -13,11 +14,12 @@ const CONFIG = {
   CAMERA: { x: 9, y: 4.6, z: 1.5 },
 };
 
-const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: [], goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5, inventory: { wood: 0, spark: 0 }, campfires: [] };
+const state = { voxels: new Map(), mined: new Set(), scene: null, camera: null, renderer: null, gameUnlocked: false, lesson: null, mod: null, mobSpecs: [], goldenRound: 0, goldenCount: 0, goldenTarget: null, minedCount: 0, playerHealth: 5, maxHealth: 5, inventory: { wood: 0, spark: 0, meat: 0, weapons: [] }, heldWeapon: null, campfires: [] };
 const canvas = document.getElementById("terrain-canvas");
 let player;
 const mobWorld = createMobWorld({ voxels: state.voxels, config: CONFIG, getSpecs: () => state.mobSpecs });
 const mobRenderer = createMobRenderer({ mobWorld, getCampfires: () => state.campfires });
+let inventoryUI;
 
 const CHARACTERS = {
   terra: { name: "Terra", motto: "“Learn boldly. Build thoughtfully.”" },
@@ -60,6 +62,7 @@ function collectGoldenBlock() {
   state.goldenRound += 1;
   state.inventory.spark += 1;
   rebuildWorld();
+  inventoryUI?.render();
   document.getElementById("world-seed").textContent = `SPARKS: ${state.inventory.spark} · GOLD BLOCKS: ${state.goldenCount}`;
 }
 
@@ -69,6 +72,7 @@ function mineBlock(location, type) {
   state.minedCount += 1;
   rebuildWorld();
   if (type === "wood") state.inventory.wood += 1;
+  inventoryUI?.render();
   document.getElementById("world-seed").textContent = `WOOD: ${state.inventory.wood}/3 · SPARK: ${state.inventory.spark}/1`;
 }
 
@@ -82,6 +86,7 @@ function craftCampfire() {
   state.inventory.spark -= 1;
   state.campfires.push({ x: state.camera.position.x, y: state.camera.position.y - CONFIG.PLAYER_EYE_HEIGHT, z: state.camera.position.z });
   mobRenderer.attach(state.scene);
+  inventoryUI?.render();
   document.getElementById("world-seed").textContent = `CAMPFIRE ${state.campfires.length} BUILT · BRING FOOD CLOSE TO COOK IT`;
 }
 
@@ -91,6 +96,7 @@ function digCampfire(index) {
   state.inventory.wood += 3;
   state.inventory.spark += 1;
   mobRenderer.attach(state.scene);
+  inventoryUI?.render();
   document.getElementById("world-seed").textContent = `CAMPFIRE DUG UP · WOOD: ${state.inventory.wood} · SPARK: ${state.inventory.spark}`;
 }
 
@@ -108,7 +114,7 @@ function animalHitPlayer(spec) {
 }
 
 function hitAnimal(index) {
-  const food = mobWorld.damage(index);
+  const food = mobWorld.damage(index, state.heldWeapon?.damage || 1);
   if (food) {
     mobRenderer.attach(state.scene);
     document.getElementById("world-seed").textContent = "ANIMAL DEFEATED · FOOD DROPPED";
@@ -117,7 +123,7 @@ function hitAnimal(index) {
   }
 }
 
-function eatFood(index) {
+function interactFood(index) {
   const food = mobWorld.foodDrops[index];
   if (food && !food.cooked) {
     const nearCampfire = state.campfires.some((campfire) => Math.hypot(food.x - campfire.x, food.z - campfire.z) <= 2.5);
@@ -134,10 +140,53 @@ function eatFood(index) {
     document.getElementById("world-seed").textContent = `HEALTH: ${state.playerHealth}/${state.maxHealth} · HEALTH IS FULL`;
     return;
   }
-  if (!mobWorld.eatFood(index)) return;
-  state.playerHealth = Math.min(state.maxHealth, state.playerHealth + 2);
+  if (!mobWorld.pickupFood(index)) return;
+  state.inventory.meat += 1;
   mobRenderer.attach(state.scene);
-  document.getElementById("world-seed").textContent = `ATE FOOD · HEALTH: ${state.playerHealth}/${state.maxHealth}`;
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = `MEAT STORED · INVENTORY: ${state.inventory.meat}`;
+}
+
+function eatMeat() {
+  if (!state.inventory.meat) return;
+  if (state.playerHealth >= state.maxHealth) {
+    document.getElementById("world-seed").textContent = `HEALTH: ${state.playerHealth}/${state.maxHealth} · HEALTH IS FULL`;
+    return;
+  }
+  state.inventory.meat -= 1;
+  state.playerHealth = Math.min(state.maxHealth, state.playerHealth + 2);
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = `ATE MEAT · HEALTH: ${state.playerHealth}/${state.maxHealth}`;
+}
+
+function dropMeat() {
+  if (!state.inventory.meat) return;
+  state.inventory.meat -= 1;
+  mobWorld.dropFood({ x: state.camera.position.x, y: state.camera.position.y - CONFIG.PLAYER_EYE_HEIGHT + .35, z: state.camera.position.z });
+  mobRenderer.attach(state.scene);
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = "MEAT DROPPED · COOK IT NEAR A CAMPFIRE";
+}
+
+function pickUpWeapon(index) {
+  const weapon = mobWorld.pickupWeapon(index);
+  if (!weapon) return;
+  state.inventory.weapons.push(weapon);
+  mobRenderer.attach(state.scene);
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = `${weapon.name.toUpperCase()} STORED · PRESS I TO EQUIP`;
+}
+
+function selectWeapon(index) {
+  state.heldWeapon = state.inventory.weapons[index] || null;
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = state.heldWeapon ? `${state.heldWeapon.name.toUpperCase()} EQUIPPED` : "EMPTY HAND";
+}
+
+function clearWeapon() {
+  state.heldWeapon = null;
+  inventoryUI?.render();
+  document.getElementById("world-seed").textContent = "EMPTY HAND";
 }
 
 function rebuildWorld() {
@@ -169,8 +218,9 @@ state.renderer = new THREE.WebGLRenderer({ canvas, antialias: true });
 state.renderer.outputColorSpace = THREE.SRGBColorSpace;
 rebuildWorld();
 
-player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: eatFood, onCampfireHit: digCampfire });
+player = createPlayerController({ camera: state.camera, canvas, voxels: state.voxels, config: CONFIG, isUnlocked: () => state.gameUnlocked, getScene: () => state.scene, getMobs: () => mobWorld.mobs, getFoodDrops: () => mobWorld.foodDrops, getWeapons: () => mobWorld.weaponDrops, onGoldenBlockHit: collectGoldenBlock, onBlockMined: mineBlock, onMobHit: hitAnimal, onFoodHit: interactFood, onCampfireHit: digCampfire, onWeaponHit: pickUpWeapon });
 createLessonController({ state, onUnlock: applyTopicMod });
+inventoryUI = createInventory({ state, onEatMeat: eatMeat, onDropMeat: dropMeat, onSelectWeapon: selectWeapon, onClearWeapon: clearWeapon });
 document.getElementById("learning-form").addEventListener("submit", () => {
   document.getElementById("subject-input").value = "";
 });

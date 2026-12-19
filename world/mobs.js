@@ -4,9 +4,16 @@ export const DEFAULT_MOBS = [
   { id: "crystalpup", name: "Crystalpup", body: { length: 1.05, width: .66, height: .62 }, head: { length: .48, width: .5, height: .48 }, leg: { length: .5, width: .15 }, tail: { length: .42, width: .11 }, speed: .4, colors: { body: "#8a77d5", belly: "#c9c1ff", eye: "#171333", accent: "#b8adff" } },
 ];
 
+export const DEFAULT_WEAPONS = [
+  { id: "stone-sword", name: "Stone Sword", damage: 2, color: "#89939a" },
+  { id: "wooden-spear", name: "Wooden Spear", damage: 1, color: "#a86f3e" },
+  { id: "crystal-staff", name: "Crystal Staff", damage: 3, color: "#9c8cff" },
+];
+
 export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
   const mobs = [];
   const foodDrops = [];
+  const weaponDrops = [];
 
   function surfaceAt(x, z) {
     const columnX = Math.floor(x);
@@ -27,6 +34,7 @@ export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
   function reset() {
     mobs.length = 0;
     foodDrops.length = 0;
+    weaponDrops.length = 0;
     const specs = getSpecs();
     if (!specs.length) return;
     const candidates = [[3, 4], [7, 8], [12, 5], [15, 12], [5, 14], [13, 15]];
@@ -36,6 +44,10 @@ export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
         const spec = specs[index % specs.length];
         mobs.push({ spec, x: x + .5, y, z: z + .5, angle: index * 1.7, speed: spec.speed, turnTimer: 1 + index * .7, bob: index * 2.1, health: 2, attackCooldown: 0 });
       }
+    });
+    [[4, 7], [10, 10], [14, 6]].forEach(([x, z], index) => {
+      const y = surfaceAt(x, z);
+      if (y !== null) weaponDrops.push({ ...DEFAULT_WEAPONS[index], x: x + .5, y: y + .35, z: z + .5, bob: index });
     });
   }
 
@@ -106,6 +118,21 @@ export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
     return true;
   }
 
+  function pickupFood(index) {
+    if (index < 0 || index >= foodDrops.length || !foodDrops[index].cooked) return false;
+    foodDrops.splice(index, 1);
+    return true;
+  }
+
+  function dropFood(food) {
+    foodDrops.push({ x: food.x, y: food.y, z: food.z, bob: 0, cooked: true });
+  }
+
+  function pickupWeapon(index) {
+    if (index < 0 || index >= weaponDrops.length) return null;
+    return weaponDrops.splice(index, 1)[0];
+  }
+
   function eatFood(index) {
     if (index < 0 || index >= foodDrops.length || !foodDrops[index].cooked) return false;
     foodDrops.splice(index, 1);
@@ -113,5 +140,5 @@ export function createMobWorld({ voxels, config, getSpecs = () => [] }) {
   }
 
   reset();
-  return { mobs, foodDrops, reset, setSpecs, refresh, update, damage, cookFood, eatFood };
+  return { mobs, foodDrops, weaponDrops, reset, setSpecs, refresh, update, damage, cookFood, pickupFood, dropFood, pickupWeapon, eatFood };
 }
